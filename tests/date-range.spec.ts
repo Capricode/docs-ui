@@ -103,3 +103,27 @@ test("closes on a click outside", async ({ page }) => {
   await page.locator("#out").click();
   await expect(page.locator(".cdoc-dr-pop")).toBeHidden();
 });
+
+test("the field's name comes from its label; the dates are its description", async ({ page }) => {
+  await mount(page, `
+    <label class="cdoc-field" id="l1"><span>Event dates</span><cdoc-date-range start="2026-03-16" end="2026-03-20"></cdoc-date-range></label>
+    <div class="cdoc-field" id="l2"><span>Delivery</span><cdoc-date-range single></cdoc-date-range><span class="cdoc-hint">Weekdays only</span></div>
+    <p id="ext">Load-out</p><div id="l3"><cdoc-date-range aria-labelledby="ext" single start="2026-03-21"></cdoc-date-range></div>
+    <div id="l4"><cdoc-date-range aria-label="Holidays"></cdoc-date-range></div>
+    <div id="l5"><cdoc-date-range></cdoc-date-range></div>`);
+  const field = (id: string) => page.locator(`#${id} .cdoc-dr-field`);
+  await expect(field("l1")).toHaveAccessibleName("Event dates");
+  await expect(field("l1")).toHaveAccessibleDescription(/16.*20 Mar 2026/);
+  await expect(field("l2")).toHaveAccessibleName("Delivery");
+  await expect(field("l2")).toHaveAccessibleDescription("Pick a date");
+  await expect(field("l3")).toHaveAccessibleName("Load-out");
+  await expect(field("l3")).toHaveAccessibleDescription("21 Mar 2026");
+  await expect(field("l4")).toHaveAccessibleName("Holidays");
+  await expect(field("l5")).toHaveAccessibleName("Dates");
+  await expect(page.locator("#l1 .cdoc-dr-clear")).toHaveAccessibleName("Clear event dates");
+  // Picking changes the description, not the name.
+  await field("l2").click();
+  await page.locator('td[data-date="2026-03-24"]').click();
+  await expect(field("l2")).toHaveAccessibleName("Delivery");
+  await expect(field("l2")).toHaveAccessibleDescription("24 Mar 2026");
+});

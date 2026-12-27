@@ -163,10 +163,16 @@ export class CdocDateRange extends HTMLElement {
     field.type = "button";
     field.className = "cdoc-dr-field";
     field.id = `${this.#id}-field`;
+    // A combobox that opens a dialog (the APG date picker combobox): its
+    // name is the label, its value the dates it shows.
+    field.setAttribute("role", "combobox");
     field.setAttribute("aria-haspopup", "dialog");
     field.setAttribute("aria-expanded", "false");
     field.setAttribute("aria-controls", `${this.#id}-pop`);
-    field.innerHTML = `${CAL}<span class="cdoc-dr-text"></span>`;
+    field.innerHTML = `${CAL}<span class="cdoc-dr-text" id="${this.#id}-text"></span>`;
+    // The name comes from the label; the chosen dates (or the placeholder) are the description.
+    field.setAttribute("aria-describedby", `${this.#id}-text`);
+    field.addEventListener("focus", () => this.#syncName());
     const clear = document.createElement("button");
     clear.type = "button";
     clear.className = "cdoc-dr-clear";
@@ -259,6 +265,38 @@ export class CdocDateRange extends HTMLElement {
     return new Intl.DateTimeFormat(this.#locale(), { timeZone: "UTC", ...opts });
   }
 
+  /**
+   * The field's accessible name, as for a native control: the element's own
+   * aria-labelledby or aria-label, the label attribute, a <label> it sits in
+   * (or that points at it), or the caption of the .cdoc-field it sits in.
+   * Returns the name's text (for the clear button).
+   */
+  #syncName(): string {
+    const f = this.#field;
+    if (!f) return "";
+    const text = (el: Element) => (el.textContent || "").replace(/\s+/g, " ").trim();
+    const by = this.getAttribute("aria-labelledby");
+    if (by) {
+      f.setAttribute("aria-labelledby", by);
+      f.removeAttribute("aria-label");
+      return by.split(/\s+/).map((id) => document.getElementById(id)).filter(Boolean).map((el) => text(el!)).join(" ");
+    }
+    const own = this.getAttribute("aria-label") || this.getAttribute("label");
+    if (own) { f.setAttribute("aria-label", own); f.removeAttribute("aria-labelledby"); return own; }
+    const ids: string[] = [];
+    const names: string[] = [];
+    const add = (el: HTMLElement) => { if (!el.id) el.id = `${this.#id}-label-${ids.length}`; ids.push(el.id); names.push(text(el)); };
+    // The caption beside the element: a <label>'s own text, or a .cdoc-field's first child that isn't the control.
+    const caption = (box: Element) => [...box.children].find((c) => c !== this && !c.contains(this) && !c.matches(".cdoc-hint, .cdoc-error")) as HTMLElement | undefined;
+    for (const label of this.#internals.labels as NodeListOf<HTMLLabelElement>) add(label.contains(this) ? caption(label) ?? label : label);
+    if (!ids.length) { const box = this.parentElement?.closest(".cdoc-field"); const c = box && caption(box); if (c) add(c); }
+    if (ids.length) { f.setAttribute("aria-labelledby", ids.join(" ")); f.removeAttribute("aria-label"); return names.join(" "); }
+    const fallback = this.single ? "Date" : "Dates";
+    f.setAttribute("aria-label", fallback);
+    f.removeAttribute("aria-labelledby");
+    return fallback;
+  }
+
   #label(v: DateRangeValue | null): string {
     if (!v) return "";
     const f = this.#fmt({ day: "numeric", month: "short", year: "numeric" });
@@ -272,12 +310,10 @@ export class CdocDateRange extends HTMLElement {
     this.#field.disabled = disabled;
     this.#text.textContent = this.#value ? this.#label(this.#value) : this.placeholder;
     this.#field.classList.toggle("cdoc-dr-empty", !this.#value);
-    const name = this.getAttribute("label");
-    const what = this.single ? "Date" : "Dates";
-    this.#field.setAttribute("aria-label", `${name || what}: ${this.#value ? this.#label(this.#value) : this.placeholder}`);
+    const name = this.#syncName();
     this.#pop.setAttribute("aria-label", this.single ? "Choose a date" : "Choose dates");
     this.#clear.hidden = !this.#value || disabled || this.required;
-    this.#clear.setAttribute("aria-label", `Clear ${(name || what).toLowerCase()}`);
+    this.#clear.setAttribute("aria-label", `Clear ${name ? name.charAt(0).toLowerCase() + name.slice(1) : this.single ? "date" : "dates"}`);
     this.toggleAttribute("data-empty", !this.#value);
     this.#internals.setFormValue(this.#value ? (this.single ? this.#value.start : `${this.#value.start}/${this.#value.end}`) : null);
     if (this.required && !this.#value) this.#internals.setValidity({ valueMissing: true }, this.single ? "Choose a date." : "Choose the dates.", this.#field);

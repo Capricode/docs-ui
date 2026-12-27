@@ -45,3 +45,13 @@
   --color-success-text: var(--color-success);
   --color-warning-text: var(--color-warning);
 }
+/* Print: the light values (see tokens.css). */
+@media print {
+  :root:root:root {
+    --color-success-weak: #e6f3ec;
+    --color-warning-weak: #fbf0dc;
+    --color-highlight: #fbe6a6;
+    --color-success-text: #17703f;
+    --color-warning-text: #8a5a00;
+  }
+}

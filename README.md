@@ -94,7 +94,13 @@ descriptions is in `vscode.html-custom-data.json` (and completes in VS Code).
 - Layout: `cdoc-stack`, `cdoc-inline`, `cdoc-spacer`, `cdoc-grow`, `cdoc-cols`, `cdoc-sidebar`, `cdoc-board`/`cdoc-board-col`/`cdoc-board-card`
 - Overlays: `cdoc-dialog` (centred; a bottom sheet on phones), `cdoc-dialog-body`, `cdoc-menu` (a `popover`; an action sheet on phones), `cdoc-details`
 - Feedback: `cdoc-empty`, `cdoc-notice` (`ok`, `warn`, `bad`, `conflict`)
-- Utilities: `cdoc-muted`, `cdoc-faint`, `cdoc-danger`, `cdoc-num`, `cdoc-right`, `cdoc-nowrap`, `cdoc-truncate`, `cdoc-sr-only`, `cdoc-hide-sm`, `cdoc-show-sm`, `cdoc-print-only`, `cdoc-no-print`
+- Utilities: `cdoc-muted`, `cdoc-faint`, `cdoc-danger`, `cdoc-num`, `cdoc-tnum`, `cdoc-right`, `cdoc-nowrap`, `cdoc-truncate`, `cdoc-sr-only`, `cdoc-hide-sm`, `cdoc-show-sm`, `cdoc-print-only`, `cdoc-no-print`
+
+**Figures** are proportional everywhere, amounts included (right-aligned in
+`.num` columns). Schibsted Grotesk's tabular figures also widen `.` `,` `:`
+and `'`, so "CHF 6'718.40" would read with gaps. Where digits change in place
+and mustn't jitter (a timer, a counter, a progress figure), opt in with
+`cdoc-tnum`.
 
 A scrolling `cdoc-table-wrap` or `cdoc-board` should be reachable by
 keyboard: give it `tabindex="0" role="region" aria-label="…"`.
@@ -184,7 +190,9 @@ Pick one or several from a list with search.
 A range of days (or one day with `single`) in a month view.
 
 ```html
-<cdoc-date-range name="dates" start="2027-01-12" end="2027-01-14" label="Event dates"></cdoc-date-range>
+<label class="cdoc-field"><span>Event dates</span>
+  <cdoc-date-range name="dates" start="2027-01-12" end="2027-01-14"></cdoc-date-range>
+</label>
 ```
 
 - `value` is `{ start, end }` with ISO dates (`"2027-01-12"`) or `null`;
@@ -193,6 +201,11 @@ A range of days (or one day with `single`) in a month view.
   `disabled`, `placeholder`, `label`. Property `presets`
   (`[{ label, value: { start, end } | () => … }]`); the defaults are Today,
   This week, Next 7 days (single: Today, Tomorrow, In a week).
+- Its name comes from where it sits, like a native control: the element's
+  `aria-labelledby` or `aria-label`, the `label` attribute, a `<label>` around
+  it (or pointing at it), or the caption of the `.cdoc-field` it is in;
+  "Dates" otherwise. The field is a combobox that opens a dialog; the dates
+  it shows are its value and its description.
 - Weeks start and dates are written as the page's language says
   (`<html lang="de-CH">`).
 - Keyboard: ↓ opens, arrows move by day/week, Home/End to the week's ends,

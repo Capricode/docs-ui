@@ -175,6 +175,7 @@
         <div class="cdoc-kpi alert"><span class="label">Overdue invoices</span><span class="value">2</span><span class="note">CHF 7,450</span></div>
         <div class="cdoc-kpi good"><span class="label">Paid this year</span><span class="value">CHF 312k</span><span class="note">+12 % on last year</span></div>
       </div>
+      <p class="cdoc-muted" style="margin-top:12px">Amounts use proportional figures: CHF 6'718.40, CHF 12'500.00. A timer opts in to tabular ones with <code>cdoc-tnum</code>: <strong class="cdoc-tnum" id="demo-timer">00:00:00</strong></p>
 
       <h2>Cards, facts, rows</h2>
       <div class="cdoc-cols">
@@ -261,7 +262,7 @@
           <div class="cdoc-dialog-body cdoc-form">
             <label class="cdoc-field"><span>Title</span><input name="title" required autofocus></label>
             <label class="cdoc-field"><span>Assignees</span><cdoc-combobox name="people" multiple placeholder="Add people" id="dialog-people"></cdoc-combobox></label>
-            <div class="cdoc-field"><span>Due</span><cdoc-date-range single name="due" label="Due date"></cdoc-date-range></div>
+            <div class="cdoc-field"><span>Due</span><cdoc-date-range single name="due"></cdoc-date-range></div>
           </div>
           <footer><button class="cdoc-btn" value="cancel" formnovalidate>Cancel</button><button class="cdoc-btn primary" value="ok">Create task</button></footer>
         </form>
@@ -312,8 +313,8 @@
 
       <h2>Date range</h2>
       <div class="cdoc-form cols">
-        <div class="cdoc-field"><span>Event dates</span><cdoc-date-range id="dr" name="dates" start="2027-01-12" end="2027-01-14" label="Event dates"></cdoc-date-range></div>
-        <div class="cdoc-field"><span>Delivery (single, from today)</span><cdoc-date-range id="dr-single" single name="delivery" label="Delivery"></cdoc-date-range></div>
+        <div class="cdoc-field"><span>Event dates</span><cdoc-date-range id="dr" name="dates" start="2027-01-12" end="2027-01-14"></cdoc-date-range></div>
+        <div class="cdoc-field"><span>Delivery (single, from today)</span><cdoc-date-range id="dr-single" single name="delivery"></cdoc-date-range></div>
       </div>
 
       <h2>Rich text</h2>
@@ -434,6 +435,8 @@
     text.addEventListener("cdoc-change", () => { log.textContent = store.log.slice(-6).map(([op, id, d]) => `${op} ${id}${d ? " " + d.type + " " + JSON.stringify(d.text || "") : ""}`).join("\n"); });
     document.getElementById("text-ro").store = memoryStore(fromText("Payment within 30 days.\n- Deposit of 30 % on confirmation\n- Travel at cost"));
     document.getElementById("dr-single").min = new Date().toISOString().slice(0, 10);
+    const started = Date.now();
+    setInterval(() => { const t = Math.floor((Date.now() - started) / 1000); document.getElementById("demo-timer").textContent = [t / 3600, (t / 60) % 60, t % 60].map((n) => String(Math.floor(n)).padStart(2, "0")).join(":"); }, 1000);
     window.demo = { store, people, items };
   </script>
 </body>

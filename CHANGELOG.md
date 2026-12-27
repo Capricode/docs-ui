@@ -38,5 +38,10 @@ First release.
   `<cdoc-text class="cdoc-text-compact">` (was `.compact`).
 - `bindText(el, collection, { editable, placeholder, label, empty,
   collection, pickImage, imageUrl })`, returning a binding with `refresh()`.
+- Printing always uses the light palette, also in the dark theme.
+- Proportional figures everywhere (Schibsted's tabular set also widens
+  `.` `,` `:` `'`); `cdoc-tnum` opts in for timers and counters.
+- `<cdoc-date-range>` takes its name from its label (like the combobox);
+  the dates are its value and description.
 - Icons `printer`, `calendar`, `phone`, `map-pin`, `mail` (cdoc's own,
   next to the app's sprite).

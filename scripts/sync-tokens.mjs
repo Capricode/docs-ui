@@ -61,6 +61,9 @@ const resolve = (v) => v.replace(/var\((--[\w-]+)\)/g, (m, name) => (prims.has(n
 const semantic = (body) => decls(body).filter(([k]) => !primNames.has(k)).map(([k, v]) => [k, resolve(v)]);
 const fmt = (list, indent) => list.map(([k, v]) => `${indent}${k}: ${v};`).join("\n");
 
+const light = new Map(semantic(root[1]));
+// The light value of every token the dark theme changes (color-scheme too).
+const lightFor = (list) => list.map(([k]) => [k, light.get(k)]).filter(([, v]) => v != null);
 let phone = null, dark = null;
 for (const [p, body] of top) {
   if (!p.startsWith("@media")) continue;
@@ -88,6 +91,14 @@ ${fmt(dark, "    ")}
 
 :root[data-theme="dark"] {
 ${fmt(dark, "  ")}
+}
+
+/* Paper is white: print always uses the light palette, whatever the theme
+   (:root:root:root outranks both dark selectors above). */
+@media print {
+  :root:root:root {
+${fmt(lightFor(dark), "    ")}
+  }
 }
 `;
 const dest = join(here, "..", "src", "css", "tokens.css");

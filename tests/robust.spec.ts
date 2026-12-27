@@ -133,3 +133,27 @@ test("cdoc.css styles the components' insides with prefixed classes only", async
   }
   expect([...bad]).toEqual([]);
 });
+
+test("printing uses the light palette, also in the dark theme", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await open(page);
+  await mount(page, `<p id="t" style="color: var(--color-text)">Text</p><p id="m" class="cdoc-muted">Muted</p><span class="cdoc-pill ok" id="p">Paid</span>`);
+  const colours = () => page.evaluate(() => ["t", "m", "p"].map((id) => getComputedStyle(document.getElementById(id)!).color).concat(getComputedStyle(document.getElementById("p")!).backgroundColor));
+  const dark = await colours();
+  expect(dark[0]).toBe("rgb(237, 237, 234)"); // the dark theme on screen
+  await page.emulateMedia({ media: "print", colorScheme: "dark" });
+  expect(await colours()).toEqual(["rgb(28, 28, 26)", "rgb(107, 107, 102)", "rgb(23, 112, 63)", "rgb(230, 243, 236)"]);
+  // data-theme="dark" too.
+  await page.evaluate(() => document.documentElement.setAttribute("data-theme", "dark"));
+  expect((await colours())[0]).toBe("rgb(28, 28, 26)");
+  await page.emulateMedia({ media: "screen" });
+  expect((await colours())[0]).toBe("rgb(237, 237, 234)");
+});
+
+test("figures are proportional; cdoc-tnum opts in to tabular ones", async ({ page }) => {
+  await open(page);
+  await mount(page, `<table class="cdoc-table"><tr><td class="num" id="a">CHF 6'718.40</td></tr></table><span class="cdoc-num" id="b">1'200</span><div class="cdoc-kpi"><span class="value" id="c">CHF 48,200</span></div><span class="cdoc-tnum" id="d">00:12:07</span>`);
+  const fvn = await page.evaluate(() => ["a", "b", "c", "d"].map((id) => getComputedStyle(document.getElementById(id)!).fontVariantNumeric));
+  expect(fvn).toEqual(["normal", "normal", "normal", "tabular-nums"]);
+  expect(await page.locator("#a").evaluate((el) => getComputedStyle(el).textAlign)).toBe("right");
+});

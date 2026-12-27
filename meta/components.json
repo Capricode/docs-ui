@@ -57,7 +57,7 @@
       { "name": "required", "type": "boolean", "description": "The form is invalid while no date is picked (and no clear button)." },
       { "name": "disabled", "type": "boolean" },
       { "name": "placeholder", "type": "string", "default": "Pick dates", "description": "Shown while no date is picked." },
-      { "name": "label", "type": "string", "description": "Accessible name of the field (e.g. “Event dates”)." }
+      { "name": "label", "type": "string", "description": "Accessible name when there is no label to take it from (a wrapping <label> or .cdoc-field caption, aria-labelledby, aria-label)." }
     ],
     "properties": [
       { "name": "value", "type": "{ start: string; end: string } | null" },

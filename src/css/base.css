@@ -93,7 +93,7 @@ body.cdoc { min-height: 100dvh; padding-bottom: env(safe-area-inset-bottom); }
 /* Dates and times: Safari on iPhone gives them a wide minimum size, centred
    text and a height of their own. Keep them to their box like any input. */
 :where(.cdoc-input, .cdoc-field, .cdoc) input:is([type="date"], [type="time"], [type="datetime-local"], [type="month"]),
-input.cdoc-input:is([type="date"], [type="time"], [type="datetime-local"], [type="month"]) { -webkit-appearance: none; appearance: none; height: var(--cdoc-control); padding-block: 0; line-height: calc(var(--cdoc-control) - 2px); text-align: left; font-variant-numeric: tabular-nums; }
+input.cdoc-input:is([type="date"], [type="time"], [type="datetime-local"], [type="month"]) { -webkit-appearance: none; appearance: none; height: var(--cdoc-control); padding-block: 0; line-height: calc(var(--cdoc-control) - 2px); text-align: left; }
 :where(.cdoc-input, .cdoc-field, .cdoc) input::-webkit-date-and-time-value, input.cdoc-input::-webkit-date-and-time-value { text-align: left; margin: 0; line-height: inherit; }
 :where(.cdoc-input, .cdoc-field, .cdoc) input::-webkit-datetime-edit, input.cdoc-input::-webkit-datetime-edit { padding: 0; line-height: inherit; }
 :where(.cdoc-input, .cdoc-field, .cdoc) input::-webkit-calendar-picker-indicator { opacity: .6; cursor: pointer; }

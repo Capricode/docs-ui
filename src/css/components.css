@@ -62,7 +62,7 @@ cdoc-combobox .cdoc-cb-retry { margin: 0; padding: 0; border: 0; background: non
 cdoc-date-range { position: relative; display: inline-flex; align-items: center; max-width: 100%; vertical-align: middle; color: var(--color-text); font-size: var(--cdoc-body); line-height: var(--leading-normal); }
 :where(.cdoc-field) > cdoc-date-range { display: flex; }
 cdoc-date-range:not(:defined) { min-height: var(--cdoc-control); min-width: 200px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-sm); }
-cdoc-date-range .cdoc-dr-field { display: inline-flex; flex: 1; align-items: center; gap: var(--space-2); min-width: 0; min-height: var(--cdoc-control); margin: 0; padding: 0 34px 0 10px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-sm); background: var(--color-surface); color: inherit; font: inherit; font-size: var(--text-input); font-variant-numeric: tabular-nums; text-align: left; white-space: nowrap; cursor: pointer; transition: border-color var(--duration-fast), box-shadow var(--duration-fast); }
+cdoc-date-range .cdoc-dr-field { display: inline-flex; flex: 1; align-items: center; gap: var(--space-2); min-width: 0; min-height: var(--cdoc-control); margin: 0; padding: 0 34px 0 10px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-sm); background: var(--color-surface); color: inherit; font: inherit; font-size: var(--text-input); text-align: left; white-space: nowrap; cursor: pointer; transition: border-color var(--duration-fast), box-shadow var(--duration-fast); }
 cdoc-date-range .cdoc-dr-field .cdoc-dr-text { overflow: hidden; text-overflow: ellipsis; }
 cdoc-date-range .cdoc-dr-field.cdoc-dr-empty .cdoc-dr-text { color: var(--color-text-muted); }
 cdoc-date-range .cdoc-dr-field .cdoc-i { color: var(--color-text-muted); }
@@ -84,7 +84,7 @@ cdoc-date-range .cdoc-dr-cal .cdoc-dr-head { display: flex; align-items: center;
 cdoc-date-range .cdoc-dr-cal .cdoc-dr-month { font-weight: var(--weight-semibold); }
 cdoc-date-range .cdoc-dr-cal .cdoc-dr-nav { display: grid; place-items: center; width: var(--cdoc-control-sm); height: var(--cdoc-control-sm); padding: 0; border: 0; border-radius: var(--radius-sm); background: none; color: var(--color-text-muted); cursor: pointer; }
 @media (hover: hover) { cdoc-date-range .cdoc-dr-cal .cdoc-dr-nav:hover { background: var(--color-hover); color: var(--color-text); } }
-cdoc-date-range table { border-collapse: separate; border-spacing: 0 2px; font-variant-numeric: tabular-nums; }
+cdoc-date-range table { border-collapse: separate; border-spacing: 0 2px; }
 cdoc-date-range th { width: 34px; height: 24px; padding: 0; color: var(--color-text-muted); font-size: var(--text-xs); font-weight: var(--weight-medium); text-align: center; }
 cdoc-date-range td { position: relative; width: 34px; height: 32px; padding: 0; text-align: center; vertical-align: middle; cursor: pointer; user-select: none; outline: 0; }
 cdoc-date-range td::before { content: ""; position: absolute; inset: 1px 1px; z-index: -1; border-radius: var(--radius-sm); }
@@ -140,7 +140,7 @@ cdoc-text .cdoc-blk-marker { display: flex; flex: none; justify-content: center;
 cdoc-text .cdoc-blk[data-type="bullet"] .cdoc-blk-marker::before { content: "•"; font-size: 1.3em; line-height: 1.25; }
 cdoc-text .cdoc-blk[data-type="bullet"][data-depth="1"] .cdoc-blk-marker::before { content: "◦"; }
 cdoc-text .cdoc-blk[data-type="bullet"][data-depth="2"] .cdoc-blk-marker::before { content: "▪"; font-size: 1em; line-height: 1.6; }
-cdoc-text .cdoc-blk[data-type="numbered"] .cdoc-blk-marker { width: auto; min-width: 1.5rem; font-variant-numeric: tabular-nums; }
+cdoc-text .cdoc-blk[data-type="numbered"] .cdoc-blk-marker { width: auto; min-width: 1.5rem; }
 cdoc-text .cdoc-blk[data-type="numbered"] .cdoc-blk-marker::before { content: attr(data-n) "."; }
 cdoc-text .cdoc-blk[data-type="todo"] .cdoc-blk-marker { align-self: flex-start; align-items: center; height: calc(1.6em + 4px); padding-top: 0; }
 cdoc-text .cdoc-blk[data-type="todo"] .cdoc-blk-marker input { width: 16px; height: 16px; min-height: 0; margin: 0; padding: 0; accent-color: var(--color-accent); cursor: pointer; }

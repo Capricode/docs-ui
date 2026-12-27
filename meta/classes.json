@@ -20,7 +20,7 @@
   "cdoc-tabset": "Radio tabs that show panels without JS: .cdoc-tabs and .cdoc-tab-panels (same order) inside.",
   "cdoc-tab-panels": "The panels of a .cdoc-tabset, one child per tab.",
   "cdoc-table-wrap": "Scroll container of a table (both ways; height --cdoc-table-height, default 70vh). .boxed adds a border.",
-  "cdoc-table": "Data table: hairlines, sticky head, tabular figures. Cells .num (right-aligned), .shrink, .wrap; rows .sub/.group, aria-selected; table .hover, .compact, .lines.",
+  "cdoc-table": "Data table: hairlines, sticky head, proportional figures. Cells .num (right-aligned), .shrink, .wrap; rows .sub/.group, aria-selected; table .hover, .compact, .lines.",
   "cdoc-pill": "Status pill, neutral by default: ok, warn, bad, info, outline, plain.",
   "cdoc-chips": "A wrapping row of chips.",
   "cdoc-chip": "Chip: a filter (button aria-pressed) or a value with a remove <button>.",
@@ -54,7 +54,7 @@
   "cdoc-muted": "Muted text colour.",
   "cdoc-faint": "Faint text colour.",
   "cdoc-danger": "Danger (crimson) text colour.",
-  "cdoc-num": "Tabular figures.",
+  "cdoc-num": "An amount or number: kept on one line, proportional figures (right-aligned as .num in a table).",
   "cdoc-right": "Right-aligned text.",
   "cdoc-nowrap": "No line breaks.",
   "cdoc-truncate": "One line with an ellipsis.",
@@ -63,5 +63,6 @@
   "cdoc-show-sm": "Shown on phones only.",
   "cdoc-print-only": "Shown only when printing.",
   "cdoc-no-print": "Hidden when printing (also .no-print).",
-  "cdoc-text-compact": "On a <cdoc-text>: the smaller body size (13.5px on desktop) instead of the reading size."
+  "cdoc-text-compact": "On a <cdoc-text>: the smaller body size (13.5px on desktop) instead of the reading size.",
+  "cdoc-tnum": "Tabular figures, opt-in: for digits that change in place (timers, counters, progress) so they don't jitter. Not for amounts: Schibsted's tabular set also widens . , : and '."
 }

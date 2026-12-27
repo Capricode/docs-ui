@@ -2,7 +2,10 @@
 .cdoc-muted { color: var(--color-text-muted); }
 .cdoc-faint { color: var(--color-text-faint); }
 .cdoc-danger { color: var(--color-danger); }
-.cdoc-num, :where(.cdoc) .num { font-variant-numeric: tabular-nums; }
+/* Amounts: proportional figures (Schibsted's tabular set also widens . , : and ', so "6'718.40" would read gappy), kept on one line. */
+.cdoc-num, :where(.cdoc) .num { white-space: nowrap; }
+/* Opt-in tabular figures where digits change in place and must not jitter: timers, counters, progress. */
+.cdoc-tnum { font-variant-numeric: tabular-nums; }
 .cdoc-right { text-align: right; }
 .cdoc-nowrap { white-space: nowrap; }
 .cdoc-truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }

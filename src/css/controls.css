@@ -49,7 +49,7 @@
 .cdoc-btn[aria-busy="true"] { cursor: progress; }
 .cdoc-btn[aria-busy="true"]::before { content: ""; width: 12px; height: 12px; border: 1.5px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: cdoc-spin .7s linear infinite; }
 @keyframes cdoc-spin { to { transform: rotate(360deg); } }
-.cdoc-btn .count { color: var(--color-text-muted); font-variant-numeric: tabular-nums; font-weight: var(--weight-medium); }
+.cdoc-btn .count { color: var(--color-text-muted); font-weight: var(--weight-medium); }
 .cdoc-btn.primary .count { color: inherit; opacity: .75; }
 
 /* A row of buttons; .cdoc-btns.end puts them at the right (dialogs, forms). */
@@ -128,7 +128,7 @@
 @media (hover: hover) { .cdoc-tabs > :is(a, button, label):hover, .cdoc-tabs > li > a:hover { color: var(--color-text); } }
 .cdoc-tabs > :is(a[aria-current]:not([aria-current="false"]), button[aria-selected="true"], button[aria-current]:not([aria-current="false"]), label:has(> input:checked)), .cdoc-tabs > li > a[aria-current]:not([aria-current="false"]) { color: var(--color-text); font-weight: var(--weight-semibold); border-bottom-color: var(--color-accent); }
 .cdoc-tabs > label:has(> input:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: -2px; border-radius: var(--radius-xs); }
-.cdoc-tabs .count { color: var(--color-text-muted); font-weight: var(--weight-medium); font-variant-numeric: tabular-nums; }
+.cdoc-tabs .count { color: var(--color-text-muted); font-weight: var(--weight-medium); }
 .cdoc-tabset > .cdoc-tab-panels > * { display: none; }
 .cdoc-tabset:has(> .cdoc-tabs > label:nth-child(1) > input:checked) > .cdoc-tab-panels > :nth-child(1),
 .cdoc-tabset:has(> .cdoc-tabs > label:nth-child(2) > input:checked) > .cdoc-tab-panels > :nth-child(2),
