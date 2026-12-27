@@ -212,6 +212,26 @@ declare module "*/lm.js" {
   export function recordStore(collection: string | { list(): Promise<{ id: string; data?: unknown }[]>; subscribe(cb: (records: { id: string; data?: unknown }[]) => void): unknown; set(id: string, data: unknown): Promise<unknown>; delete(id: string): Promise<unknown> }): CdocTextStore;
   /** Returns a function to call on every change: draws once per frame, but waits while the focus is in a text field inside root. */
   export function live(root: Element, draw: () => void): () => void;
-  /** Connects a <cdoc-text> to a collection: store, comment anchors, read-only for viewers, image blocks from the doc's files. Returns a function that stops following references. */
-  export function bindText(el: Element | string, collectionName: string): () => void;
+  export interface BindTextOptions {
+    /** Whether the text may be edited now (e.g. not once a quote is accepted). Default: the viewer may edit the doc (lm.canEdit). Call the binding's refresh() when the answer changes. */
+    editable?: () => boolean;
+    placeholder?: string;
+    label?: string;
+    /** Text shown when it is read-only and empty. */
+    empty?: string;
+    /** The collection named for comment anchors (default: collectionName; false: no comments). */
+    collection?: string | false;
+    /** Image blocks: true (default) picks from the doc's files with lm.files.pick, false turns them off, or your own picker. */
+    pickImage?: boolean | (() => Promise<{ key: string } | null | undefined>);
+    /** The URL of a picture's reference; default from lm.refs. */
+    imageUrl?: (ref: string) => string | null | undefined;
+  }
+  /** Call it (or stop()) to stop following the references; refresh() evaluates editable() again and redraws. */
+  export interface TextBinding {
+    (): void;
+    stop(): void;
+    refresh(): void;
+  }
+  /** Connects a <cdoc-text> to a collection: store, comment anchors, read-only unless editable() (default: lm.canEdit), image blocks from the doc's files. */
+  export function bindText(el: Element | string, collectionName: string, opts?: BindTextOptions): TextBinding;
 }

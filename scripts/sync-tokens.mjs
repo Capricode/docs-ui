@@ -94,6 +94,6 @@ const dest = join(here, "..", "src", "css", "tokens.css");
 writeFileSync(dest, out);
 console.log(`wrote ${dest} (${semantic(root[1]).length} tokens, ${dark.length} dark)`);
 if (iconsAt >= 0) {
-  copyFileSync(args[iconsAt + 1], join(here, "..", "public", "icons.svg"));
-  console.log("copied icons.svg");
+  copyFileSync(args[iconsAt + 1], join(here, "..", "src", "icons", "app.svg"));
+  console.log("copied icons.svg to src/icons/app.svg");
 }

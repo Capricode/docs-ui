@@ -10,6 +10,7 @@
 // marked as missing; the component never drops a value on its own.
 //
 // Light DOM: everything inside is styled by cdoc.css (cdoc-combobox …).
+import { upgradeProperties } from "./upgrade";
 import { checkAttributes, typeOf, warn } from "./debug";
 
 export interface ComboboxOption {
@@ -35,6 +36,8 @@ export interface ComboboxChangeDetail { value: string | string[]; options: Combo
 export interface ComboboxCreateDetail { text: string }
 export interface ComboboxSearchDetail { query: string }
 
+// Public properties, in the order to apply ones set before the upgrade.
+const PROPS = ["multiple", "creatable", "disabled", "required", "name", "placeholder", "debounce", "minChars", "options", "search", "selected", "resolve", "value"] as const;
 const ATTRS = ["multiple", "creatable", "placeholder", "name", "required", "disabled", "debounce", "min-chars", "value", "label"] as const;
 const LOADING_DELAY = 300;
 const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
@@ -219,6 +222,7 @@ export class CdocCombobox extends HTMLElement {
 
   // ------------------------------------------------------------ lifecycle
   connectedCallback(): void {
+    upgradeProperties(this, PROPS);
     if (!this.#built && !this.#options && !this.#search) this.#readChildOptions();
     this.#build();
     checkAttributes(this, ATTRS);
@@ -435,7 +439,7 @@ export class CdocCombobox extends HTMLElement {
   #renderChips(): void {
     for (const c of [...this.#box.querySelectorAll(".cdoc-cb-chip")]) c.remove();
     const single = !this.multiple && this.#value[0] != null ? this.#optionFor(this.#value[0]) : null;
-    this.#box.classList.toggle("missing", !!single?.missing && !this.#unresolved(single.value));
+    this.#box.classList.toggle("cdoc-cb-missing", !!single?.missing && !this.#unresolved(single.value));
     if (single) this.#box.title = single.missing && !this.#unresolved(single.value) ? "This value isn't among the options any more" : "";
     const labels: string[] = [];
     if (this.multiple) {
@@ -444,10 +448,10 @@ export class CdocCombobox extends HTMLElement {
         const o = this.#optionFor(v);
         const pending = o.missing && this.#unresolved(v);
         const chip = document.createElement("span");
-        chip.className = "cdoc-cb-chip" + (o.missing && !pending ? " missing" : "") + (pending ? " pending" : "");
+        chip.className = "cdoc-cb-chip" + (o.missing && !pending ? " cdoc-cb-missing" : "") + (pending ? " cdoc-cb-pending" : "");
         chip.dataset.value = v;
         const text = document.createElement("span");
-        text.className = "text";
+        text.className = "cdoc-cb-text";
         text.textContent = o.label;
         chip.append(text);
         if (o.missing && !pending) chip.title = "Not among the options any more";
@@ -582,10 +586,10 @@ export class CdocCombobox extends HTMLElement {
     row.dataset.key = item.key;
     row.className = "cdoc-cb-option";
     if (item.kind === "create") {
-      row.classList.add("create");
+      row.classList.add("cdoc-cb-create");
       row.setAttribute("aria-selected", "false");
       const t = document.createElement("span");
-      t.className = "label";
+      t.className = "cdoc-cb-label";
       t.textContent = `Create “${item.text}”`;
       row.append(t);
       return row;
@@ -594,17 +598,17 @@ export class CdocCombobox extends HTMLElement {
     const sel = this.#value.includes(o.value);
     row.setAttribute("aria-selected", String(sel));
     if (o.disabled) row.setAttribute("aria-disabled", "true");
-    if (o.marked) row.classList.add("marked");
+    if (o.marked) row.classList.add("cdoc-cb-marked");
     const check = document.createElement("span");
-    check.className = "check";
+    check.className = "cdoc-cb-check";
     check.innerHTML = sel ? CHECK : "";
     const label = document.createElement("span");
-    label.className = "label";
+    label.className = "cdoc-cb-label";
     label.textContent = o.label;
     row.append(check, label);
     if (o.hint) {
       const hint = document.createElement("span");
-      hint.className = "hint";
+      hint.className = "cdoc-cb-hint";
       hint.textContent = o.hint;
       row.append(hint);
     }
@@ -616,7 +620,7 @@ export class CdocCombobox extends HTMLElement {
     row.className = "cdoc-cb-status";
     row.setAttribute("role", "presentation");
     if (this.#error) {
-      row.classList.add("error");
+      row.classList.add("cdoc-cb-error");
       row.append("Couldn't load. ");
       const b = document.createElement("button");
       b.type = "button";
@@ -631,7 +635,7 @@ export class CdocCombobox extends HTMLElement {
       row.textContent = `Type at least ${this.minChars} character${this.minChars === 1 ? "" : "s"}`;
       return row;
     }
-    if (this.#loading) { row.classList.add("loading"); row.textContent = "Loading…"; return row; }
+    if (this.#loading) { row.classList.add("cdoc-cb-loading"); row.textContent = "Loading…"; return row; }
     if (this.#search && this.#pending) return null;
     if (!this.#items.length) { row.textContent = this.#query.trim() ? "Nothing found" : "No options"; return row; }
     return null;
@@ -663,7 +667,7 @@ export class CdocCombobox extends HTMLElement {
     let activeRow: HTMLElement | null = null;
     for (const row of this.#list.querySelectorAll<HTMLElement>("[role=option]")) {
       const on = row.dataset.key === this.#active;
-      row.classList.toggle("active", on);
+      row.classList.toggle("cdoc-cb-active", on);
       if (on) activeRow = row;
     }
     this.#activeIndex = this.#items.findIndex((i) => i.key === this.#active);
@@ -690,7 +694,7 @@ export class CdocCombobox extends HTMLElement {
     this.#open = true;
     if (!this.#editing) this.#query = "";
     this.#input.setAttribute("aria-expanded", "true");
-    this.classList.add("open");
+    this.classList.add("cdoc-cb-open");
     this.#list.hidden = false;
     if (supportsPopover) { try { this.#list.showPopover(); } catch { /* not connected */ } }
     if (this.#search && (this.#resultsQuery !== this.#query || this.#error)) this.#runSearch(this.#query, 0, true);
@@ -711,7 +715,7 @@ export class CdocCombobox extends HTMLElement {
     this.#open = false;
     this.#input.setAttribute("aria-expanded", "false");
     this.#input.removeAttribute("aria-activedescendant");
-    this.classList.remove("open");
+    this.classList.remove("cdoc-cb-open");
     if (supportsPopover) { try { this.#list.hidePopover(); } catch { /* closed */ } }
     this.#list.hidden = true;
     window.removeEventListener("scroll", this.#onViewportChange, { capture: true });

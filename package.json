@@ -23,7 +23,7 @@
   },
   "customElements": "dist/custom-elements.json",
   "scripts": {
-    "build": "tsc --noEmit && vite build && node scripts/build-css.mjs && node scripts/gen-meta.mjs && node scripts/copy-types.mjs",
+    "build": "tsc --noEmit && vite build && node scripts/build-css.mjs && node scripts/build-icons.mjs && node scripts/gen-meta.mjs && node scripts/copy-types.mjs",
     "check": "tsc --noEmit",
     "sync-tokens": "node scripts/sync-tokens.mjs",
     "test": "playwright test",

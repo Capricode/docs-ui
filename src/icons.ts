@@ -4,7 +4,11 @@
 // the page once, the first time an icon is asked for:
 //   <svg class="cdoc-i" data-icon="plus"></svg>
 // is filled with <use href="#cdoc-icon-plus">, also for elements added later.
-import sprite from "../public/icons.svg?raw";
+import appSprite from "./icons/app.svg?raw";
+import ownSprite from "./icons/cdoc.svg?raw";
+
+const symbols = (svg: string): string => (svg.match(/<symbol[\s\S]*?<\/symbol>/g) || []).join("");
+const sprite = `<svg xmlns="http://www.w3.org/2000/svg">${symbols(appSprite)}${symbols(ownSprite)}</svg>`;
 
 const PREFIX = "cdoc-icon-";
 let injected = false;

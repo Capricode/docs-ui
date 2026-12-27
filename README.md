@@ -33,6 +33,28 @@ Pages link an exact version; a version never changes once released, so
 browsers keep it. Everything a version needs (fonts, icons) sits next to it
 with relative URLs.
 
+### From a classic script
+
+The doc frame is sandboxed and its base URL is `about:blank`, so a bare
+`import("/ui/1.0.0/lm.js")` in a classic `<script>` fails ("Failed to
+resolve module specifier"). Make the URL absolute first:
+
+```js
+const { bindText } = await import(new URL("/ui/1.0.0/lm.js", document.baseURI).href);
+```
+
+A `<script type="module">` with a static import works as it is:
+
+```html
+<script type="module">
+  import { bindText } from "/ui/1.0.0/lm.js";
+</script>
+```
+
+Classic scripts usually run before the cdoc.js module has defined the
+elements. That's fine: properties set on an element before then
+(`text.store = …`, `combobox.options = …`) are picked up when it upgrades.
+
 ## What's in dist/
 
 | File | What |
@@ -88,6 +110,10 @@ later). Doc pages run in a sandboxed frame where an external
 `<use href="/ui/…/icons.svg#plus">` doesn't load, which is why the sprite
 is inside the script. `icon("plus")` makes one in code; `iconNames()` lists them.
 
+The sprite is the app's (`src/icons/app.svg`, synced from Capricode Docs)
+plus a few of cdoc's own in the same style (`src/icons/cdoc.svg`): `printer`,
+`calendar`, `phone`, `map-pin`, `mail`. The demo shows them all.
+
 ### Menus
 
 ```html
@@ -105,7 +131,10 @@ browser has none), arrow keys move between items, a click closes the menu
 
 All three render into the light DOM (styled by cdoc.css, page CSS can reach
 them) and the first two are form fields (`name`, `required`, `disabled`,
-`FormData`, `form.reset()`, validity).
+`FormData`, `form.reset()`, validity). Every class inside them starts with
+`cdoc-` (`cdoc-cb-…`, `cdoc-dr-…`, `cdoc-text-…`, `cdoc-blk-…`), so a page's
+own `.label` or `.check` rules don't reach in. `class="cdoc-text-compact"`
+on a `<cdoc-text>` uses the smaller body size.
 
 ### `<cdoc-combobox>`
 
@@ -212,6 +241,26 @@ bindText("#notes", "notes");            // store, comments, read-only for viewer
 text.store = recordStore("notes");      // or just the store
 const draw = live(main, render);        // draw once per frame, never while someone types in main
 lm.db.collection("tasks").subscribe(draw);
+```
+
+`bindText(el, collection, opts)` options, all optional:
+
+| Option | |
+| --- | --- |
+| `editable: () => boolean` | Whether the text may be edited now. Default: the viewer may edit the doc (`lm.canEdit`). It stays read-only until `lm.ready`. |
+| `placeholder`, `label`, `empty` | Passed to the element's attributes. |
+| `collection: string \| false` | The collection named for comment anchors (default: the one the blocks are in); `false`: no comments. |
+| `pickImage: boolean \| () => Promise<{ key }>` | Image blocks: `true` (default) picks from the doc's files with `lm.files.pick`, `false` turns them off, or your own picker. |
+| `imageUrl: (ref) => url` | Default from `lm.refs`. |
+
+It returns a binding: `binding.refresh()` asks `editable()` again (call it
+when the answer may have changed, e.g. after a quote's status changes);
+`binding()` or `binding.stop()` stops following the references.
+
+```js
+const quote = lm.db.collection("quote");
+const terms = bindText("#terms", "terms", { editable: () => quoteStatus() !== "accepted", placeholder: "Payment terms" });
+quote.subscribe(() => terms.refresh());
 ```
 
 ## Warnings

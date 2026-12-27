@@ -38,7 +38,7 @@ test.describe("fixed list", () => {
     await page.getByRole("combobox").click();
     await page.getByRole("option", { name: /Sara Rossi/ }).click();
     await page.getByRole("option", { name: /Anna Meier/ }).click();
-    await expect(page.locator(".cdoc-cb-chip .text")).toHaveText(["Sara Rossi", "Anna Meier"]);
+    await expect(page.locator(".cdoc-cb-chip .cdoc-cb-text")).toHaveText(["Sara Rossi", "Anna Meier"]);
     const events = await page.evaluate(() => (window as any).events.filter((e: any) => e[0] === "cdoc-change"));
     expect(events.at(-1)[1].value).toEqual(["sara", "anna"]);
     expect(events.at(-1)[1].options.map((o: any) => o.label)).toEqual(["Sara Rossi", "Anna Meier"]);
@@ -72,7 +72,7 @@ test.describe("fixed list", () => {
     await input.focus();
     await page.keyboard.press("ArrowDown");
     await expect(input).toHaveAttribute("aria-expanded", "true");
-    const active = async () => page.locator(`#${await input.getAttribute("aria-activedescendant")} .label`).textContent();
+    const active = async () => page.locator(`#${await input.getAttribute("aria-activedescendant")} .cdoc-cb-label`).textContent();
     expect(await active()).toBe("Anna Meier");
     await page.keyboard.press("ArrowDown");
     expect(await active()).toBe("Lea Steiner");
@@ -147,7 +147,7 @@ test.describe("live list", () => {
     await input.click();
     await input.pressSequentially("e"); // Anna Meier, Lea Steiner, Tim Keller, Jonas Weber
     await page.keyboard.press("ArrowDown"); // → Lea
-    const active = async () => page.locator(`#${await input.getAttribute("aria-activedescendant")} .label`).textContent();
+    const active = async () => page.locator(`#${await input.getAttribute("aria-activedescendant")} .cdoc-cb-label`).textContent();
     expect(await active()).toBe("Lea Steiner");
     await page.evaluate((people) => {
       const cb = document.querySelector("cdoc-combobox")!;
@@ -217,18 +217,18 @@ test.describe("search", () => {
     await page.evaluate(() => { (window as any).delays = { "item 5": 900 }; });
     await input.fill("item 5");
     await page.waitForTimeout(250); // debounce passed, answer pending, not yet 300 ms
-    await expect(page.locator(".cdoc-cb-status.loading")).toHaveCount(0);
+    await expect(page.locator(".cdoc-cb-status.cdoc-cb-loading")).toHaveCount(0);
     await expect(page.getByRole("option")).toHaveCount(20); // the last results stay
-    await expect(page.locator(".cdoc-cb-status.loading")).toBeVisible();
+    await expect(page.locator(".cdoc-cb-status.cdoc-cb-loading")).toBeVisible();
     await expect(page.getByRole("option")).toHaveCount(10);
-    await expect(page.locator(".cdoc-cb-status.loading")).toHaveCount(0);
+    await expect(page.locator(".cdoc-cb-status.cdoc-cb-loading")).toHaveCount(0);
   });
 
   test("shows an error in the list with a retry", async ({ page }) => {
     await page.evaluate(() => { (window as any).fail = true; });
     const input = page.getByRole("combobox");
     await input.click();
-    await expect(page.locator(".cdoc-cb-status.error")).toContainText("Couldn't load.");
+    await expect(page.locator(".cdoc-cb-status.cdoc-cb-error")).toContainText("Couldn't load.");
     await page.evaluate(() => { (window as any).fail = false; });
     await page.locator(".cdoc-cb-retry").click();
     await expect(page.getByRole("option")).toHaveCount(20);
@@ -271,7 +271,7 @@ test.describe("values without options", () => {
       cb.resolve = async (values: string[]) => { w.asked.push(values); return values.filter((v) => v === "b").map((v) => ({ value: v, label: "Beat (resolved)" })); };
       cb.value = ["a", "b", "gone"];
     });
-    await expect(page.locator(".cdoc-cb-chip .text")).toHaveText(["Anna (given)", "Beat (resolved)", "gone"]);
+    await expect(page.locator(".cdoc-cb-chip .cdoc-cb-text")).toHaveText(["Anna (given)", "Beat (resolved)", "gone"]);
     await expect(page.locator('.cdoc-cb-chip[data-value="gone"]')).toHaveClass(/missing/);
     await expect(page.locator('.cdoc-cb-chip[data-value="b"]')).not.toHaveClass(/missing/);
     expect(await page.evaluate(() => (window as any).asked)).toEqual([["b", "gone"]]);
@@ -292,7 +292,7 @@ test.describe("values without options", () => {
       cb.options = [{ value: "v1", label: "Sprinter" }];
     });
     await expect(page.locator('.cdoc-cb-chip[data-value="v2"]')).toHaveClass(/missing/);
-    await expect(page.locator('.cdoc-cb-chip[data-value="v2"] .text')).toHaveText("Truck");
+    await expect(page.locator('.cdoc-cb-chip[data-value="v2"] .cdoc-cb-text')).toHaveText("Truck");
     expect(await page.evaluate(() => document.querySelector("cdoc-combobox")!.value)).toEqual(["v1", "v2"]);
   });
 });

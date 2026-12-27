@@ -2,12 +2,15 @@
 // month view, with presets. Values are ISO dates ("2027-01-12"):
 //   el.value = { start: "2027-01-12", end: "2027-01-18" }   // or null
 // Form value: "start/end" (an ISO 8601 interval), or "start" with `single`.
+import { upgradeProperties } from "./upgrade";
 import { checkAttributes, typeOf, warn } from "./debug";
 
 export interface DateRangeValue { start: string; end: string }
 export interface DateRangePreset { label: string; value: DateRangeValue | (() => DateRangeValue) }
 export interface DateRangeChangeDetail { value: DateRangeValue | null }
 
+// Public properties, in the order to apply ones set before the upgrade.
+const PROPS = ["single", "min", "max", "disabled", "required", "name", "placeholder", "presets", "value"] as const;
 const ATTRS = ["single", "start", "end", "min", "max", "name", "required", "disabled", "placeholder", "label"] as const;
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const DAY = 86400000;
@@ -106,6 +109,7 @@ export class CdocDateRange extends HTMLElement {
 
   // ------------------------------------------------------------ lifecycle
   connectedCallback(): void {
+    upgradeProperties(this, PROPS);
     this.#build();
     checkAttributes(this, ATTRS);
     this.#update();
@@ -162,7 +166,7 @@ export class CdocDateRange extends HTMLElement {
     field.setAttribute("aria-haspopup", "dialog");
     field.setAttribute("aria-expanded", "false");
     field.setAttribute("aria-controls", `${this.#id}-pop`);
-    field.innerHTML = `${CAL}<span class="text"></span>`;
+    field.innerHTML = `${CAL}<span class="cdoc-dr-text"></span>`;
     const clear = document.createElement("button");
     clear.type = "button";
     clear.className = "cdoc-dr-clear";
@@ -174,27 +178,27 @@ export class CdocDateRange extends HTMLElement {
     pop.setAttribute("role", "dialog");
     pop.hidden = true;
     if (supportsPopover) pop.popover = "manual";
-    pop.innerHTML = `<div class="presets" role="group" aria-label="Shortcuts"></div>
-      <div class="cal">
-        <div class="head"><button type="button" class="nav prev" aria-label="Previous month">${PREV}</button><span class="month" id="${this.#id}-month" aria-live="polite"></span><button type="button" class="nav next" aria-label="Next month">${NEXT}</button></div>
+    pop.innerHTML = `<div class="cdoc-dr-presets" role="group" aria-label="Shortcuts"></div>
+      <div class="cdoc-dr-cal">
+        <div class="cdoc-dr-head"><button type="button" class="cdoc-dr-nav cdoc-dr-prev" aria-label="Previous month">${PREV}</button><span class="cdoc-dr-month" id="${this.#id}-month" aria-live="polite"></span><button type="button" class="cdoc-dr-nav cdoc-dr-next" aria-label="Next month">${NEXT}</button></div>
         <table role="grid" aria-labelledby="${this.#id}-month"><thead><tr></tr></thead><tbody></tbody></table>
-        <p class="status" aria-live="polite"></p>
+        <p class="cdoc-dr-status" aria-live="polite"></p>
       </div>`;
     this.replaceChildren(field, clear, pop);
     this.#field = field;
-    this.#text = field.querySelector(".text")!;
+    this.#text = field.querySelector(".cdoc-dr-text")!;
     this.#clear = clear;
     this.#pop = pop;
-    this.#presetsEl = pop.querySelector(".presets")!;
-    this.#month = pop.querySelector(".month")!;
+    this.#presetsEl = pop.querySelector(".cdoc-dr-presets")!;
+    this.#month = pop.querySelector(".cdoc-dr-month")!;
     this.#grid = pop.querySelector("table")!;
-    this.#status = pop.querySelector(".status")!;
+    this.#status = pop.querySelector(".cdoc-dr-status")!;
 
     field.addEventListener("click", () => (this.#open ? this.#closePop(false) : this.#openPop()));
     field.addEventListener("keydown", (e) => { if (e.key === "ArrowDown" && !this.#open) { e.preventDefault(); this.#openPop(); } });
     clear.addEventListener("click", () => { this.#set(null); this.#field.focus(); });
-    pop.querySelector(".prev")!.addEventListener("click", () => this.#shiftView(-1));
-    pop.querySelector(".next")!.addEventListener("click", () => this.#shiftView(1));
+    pop.querySelector(".cdoc-dr-prev")!.addEventListener("click", () => this.#shiftView(-1));
+    pop.querySelector(".cdoc-dr-next")!.addEventListener("click", () => this.#shiftView(1));
     this.#grid.addEventListener("click", (e) => {
       const cell = (e.target as Element).closest("td[data-date]") as HTMLElement | null;
       if (cell && cell.getAttribute("aria-disabled") !== "true") this.#pick(cell.dataset.date!);
@@ -267,7 +271,7 @@ export class CdocDateRange extends HTMLElement {
     const disabled = this.disabled || this.#formDisabled;
     this.#field.disabled = disabled;
     this.#text.textContent = this.#value ? this.#label(this.#value) : this.placeholder;
-    this.#field.classList.toggle("empty", !this.#value);
+    this.#field.classList.toggle("cdoc-dr-empty", !this.#value);
     const name = this.getAttribute("label");
     const what = this.single ? "Date" : "Dates";
     this.#field.setAttribute("aria-label", `${name || what}: ${this.#value ? this.#label(this.#value) : this.placeholder}`);
@@ -330,8 +334,8 @@ export class CdocDateRange extends HTMLElement {
         td.textContent = String(Number(d.slice(8)));
         td.setAttribute("aria-label", full.format(toMs(d)));
         td.tabIndex = d === this.#focus ? 0 : -1;
-        if (d.slice(0, 7) !== month) td.classList.add("other");
-        if (d === t) { td.classList.add("today"); td.setAttribute("aria-current", "date"); }
+        if (d.slice(0, 7) !== month) td.classList.add("cdoc-dr-other");
+        if (d === t) { td.classList.add("cdoc-dr-today"); td.setAttribute("aria-current", "date"); }
         if (this.#outside(d)) td.setAttribute("aria-disabled", "true");
         tr.append(td);
         d = addDays(d, 1);
@@ -351,9 +355,9 @@ export class CdocDateRange extends HTMLElement {
     for (const td of this.#grid.querySelectorAll<HTMLElement>("td[data-date]")) {
       const d = td.dataset.date!;
       const inside = !!s && !!e && d >= s && d <= e;
-      td.classList.toggle("in-range", inside && s !== e);
-      td.classList.toggle("start", d === s);
-      td.classList.toggle("end", d === e);
+      td.classList.toggle("cdoc-dr-in-range", inside && s !== e);
+      td.classList.toggle("cdoc-dr-start", d === s);
+      td.classList.toggle("cdoc-dr-end", d === e);
       td.setAttribute("aria-selected", String(inside));
     }
     this.#status.textContent = this.single ? "" : this.#anchor ? "Now pick the last day." : "";
@@ -370,7 +374,7 @@ export class CdocDateRange extends HTMLElement {
     this.#view = monthStart(base);
     this.#focus = base;
     this.#field.setAttribute("aria-expanded", "true");
-    this.classList.add("open");
+    this.classList.add("cdoc-dr-open");
     this.#pop.hidden = false;
     if (supportsPopover) { try { this.#pop.showPopover(); } catch { /* not connected */ } }
     this.#renderPresets();
@@ -387,7 +391,7 @@ export class CdocDateRange extends HTMLElement {
     this.#open = false;
     this.#anchor = null;
     this.#field.setAttribute("aria-expanded", "false");
-    this.classList.remove("open");
+    this.classList.remove("cdoc-dr-open");
     if (supportsPopover) { try { this.#pop.hidePopover(); } catch { /* closed */ } }
     this.#pop.hidden = true;
     window.removeEventListener("scroll", this.#onViewport, { capture: true });

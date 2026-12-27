@@ -31,3 +31,12 @@ First release.
 - Console warnings for misuse (always) and unknown attributes (`?cdoc-debug`).
 - `cdoc.d.ts`, `custom-elements.json` and VS Code custom data, generated
   from one description of the components and classes.
+- Properties set on an element before cdoc.js defines it (classic scripts
+  run before the module) are applied when it upgrades.
+- Every class inside the components is prefixed (`cdoc-cb-`, `cdoc-dr-`,
+  `cdoc-text-`, `cdoc-blk-`), so page CSS with generic names doesn't reach in;
+  `<cdoc-text class="cdoc-text-compact">` (was `.compact`).
+- `bindText(el, collection, { editable, placeholder, label, empty,
+  collection, pickImage, imageUrl })`, returning a binding with `refresh()`.
+- Icons `printer`, `calendar`, `phone`, `map-pin`, `mail` (cdoc's own,
+  next to the app's sprite).

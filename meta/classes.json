@@ -62,5 +62,6 @@
   "cdoc-hide-sm": "Hidden on phones (≤760px).",
   "cdoc-show-sm": "Shown on phones only.",
   "cdoc-print-only": "Shown only when printing.",
-  "cdoc-no-print": "Hidden when printing (also .no-print)."
+  "cdoc-no-print": "Hidden when printing (also .no-print).",
+  "cdoc-text-compact": "On a <cdoc-text>: the smaller body size (13.5px on desktop) instead of the reading size."
 }

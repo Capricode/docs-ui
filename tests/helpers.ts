@@ -12,7 +12,7 @@ export async function mount(page: Page, html: string): Promise<void> {
 }
 
 export async function listTexts(page: Page, sel = "cdoc-combobox"): Promise<string[]> {
-  return page.locator(`${sel} [role=option]:not(.create) .label`).allTextContents();
+  return page.locator(`${sel} [role=option]:not(.cdoc-cb-create) .cdoc-cb-label`).allTextContents();
 }
 
 export { expect };

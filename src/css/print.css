@@ -1,7 +1,10 @@
 /* Print and PDF export: no chrome, no shadows, tables at full height. */
 @media print {
   @page { margin: 16mm 14mm; }
-  .no-print, .cdoc-no-print, .cdoc-menu, dialog:not([open]), cdoc-combobox .cdoc-cb-list, cdoc-date-range .cdoc-dr-pop { display: none !important; }
+  .cdoc-no-print, .cdoc-menu, dialog:not([open]) { display: none !important; }
+  /* .no-print: the older name pages already use (Livemotion's), kept as an alias. */
+  .no-print { display: none !important; }
+  cdoc-combobox .cdoc-cb-list, cdoc-date-range .cdoc-dr-pop { display: none !important; }
   .cdoc-print-only { display: block !important; }
   .cdoc { background: #fff; color: #000; font-size: 10.5pt; }
   .cdoc *, .cdoc *::before, .cdoc *::after { box-shadow: none !important; text-shadow: none !important; }

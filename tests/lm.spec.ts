@@ -67,3 +67,25 @@ test("live: draws once per frame and waits while someone types", async ({ page }
   await page.locator("button").focus();
   await expect.poll(() => page.evaluate(() => (window as any).draws)).toBe(2);
 });
+
+test("bindText: editable() decides, refresh() asks again; options pass through", async ({ page }) => {
+  await mount(page, `<cdoc-text></cdoc-text>`);
+  await page.evaluate(async () => {
+    const w = window as any;
+    w.lm.canEdit = true;
+    w.accepted = true;
+    const { bindText } = await import(new URL("/ui/1.0.0/lm.js", document.baseURI).href);
+    w.binding = bindText("cdoc-text", "notes", { editable: () => !w.accepted, placeholder: "Terms", label: "Quote terms", empty: "No terms", collection: false, pickImage: false });
+  });
+  const el = page.locator("cdoc-text");
+  const c = page.locator("cdoc-text .cdoc-blk-content").first();
+  await expect(c).toHaveText("Load-in");
+  await expect(c).not.toHaveAttribute("contenteditable", "true"); // an accepted quote stays locked though lm.canEdit
+  await expect(el).toHaveAttribute("placeholder", "Terms");
+  await expect(el).toHaveAttribute("aria-label", "Quote terms");
+  await expect(el).toHaveAttribute("empty", "No terms");
+  expect(await el.getAttribute("collection")).toBeNull();
+  expect(await page.evaluate(() => (document.querySelector("cdoc-text") as any).pickImage)).toBeNull();
+  await page.evaluate(() => { (window as any).accepted = false; (window as any).binding.refresh(); });
+  await expect(c).toHaveAttribute("contenteditable", "true");
+});

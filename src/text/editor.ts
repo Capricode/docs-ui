@@ -13,6 +13,7 @@
 // Same block types, "/" menu, Markdown shortcuts, formatting bubble, block
 // menu, drag to move, paste, write mode on touch screens, comments on a block
 // or a selection. Not here: other people's carets (presence).
+import { upgradeProperties } from "../upgrade";
 import { checkAttributes, typeOf, warn } from "../debug";
 import {
   INLINE_MD, MAX_INDENT, SHORTCUTS, TYPES, caretOffset, caretRect, collapsed, contentOfNode, extractAfter, htmlBlocks, htmlToText,
@@ -29,6 +30,8 @@ export interface TextStore {
 }
 export interface TextChangeDetail { records: TextRecord[]; empty: boolean }
 
+// Public properties, in the order to apply ones set before the upgrade.
+const PROPS = ["readOnly", "placeholder", "label", "collection", "pickImage", "imageUrl", "store"] as const;
 const ATTRS = ["placeholder", "label", "empty", "readonly", "collection"] as const;
 
 // The page runtime, when there is one (feature-detected, never required).
@@ -63,32 +66,32 @@ function makeUI(): UI {
   const slashEl = el('<div class="cdoc-text-menu" role="listbox" aria-label="Blocks" hidden></div>');
   const blockMenuEl = el('<div class="cdoc-text-menu" role="menu" aria-label="Block" hidden></div>');
   const bubble = el(`<div class="cdoc-text-bubble" role="toolbar" aria-label="Format" hidden>
-    <button type="button" data-cmd="bold" class="fmt" title="Bold (⌘B)" aria-label="Bold"><b>B</b></button>
-    <button type="button" data-cmd="italic" class="fmt" title="Italic (⌘I)" aria-label="Italic"><i>I</i></button>
-    <button type="button" data-cmd="underline" class="fmt" title="Underline (⌘U)" aria-label="Underline"><u>U</u></button>
-    <button type="button" data-cmd="strikeThrough" class="fmt" title="Strikethrough (⌘⇧S)" aria-label="Strikethrough"><s>S</s></button>
-    <button type="button" data-cmd="code" class="fmt" title="Code (⌘E)" aria-label="Code"><code>&lt;/&gt;</code></button>
-    <button type="button" data-cmd="link" class="fmt" title="Link (⌘K)" aria-label="Link">Link</button>
-    <span class="sep" aria-hidden="true"></span>
-    <button type="button" data-cmd="comment" class="comment" title="Comment (⌘⌥M)" aria-label="Comment"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5h10v7H7l-3 2.5v-2.5H3z"/></svg>Comment</button>
+    <button type="button" data-cmd="bold" class="cdoc-text-fmt" title="Bold (⌘B)" aria-label="Bold"><b>B</b></button>
+    <button type="button" data-cmd="italic" class="cdoc-text-fmt" title="Italic (⌘I)" aria-label="Italic"><i>I</i></button>
+    <button type="button" data-cmd="underline" class="cdoc-text-fmt" title="Underline (⌘U)" aria-label="Underline"><u>U</u></button>
+    <button type="button" data-cmd="strikeThrough" class="cdoc-text-fmt" title="Strikethrough (⌘⇧S)" aria-label="Strikethrough"><s>S</s></button>
+    <button type="button" data-cmd="code" class="cdoc-text-fmt" title="Code (⌘E)" aria-label="Code"><code>&lt;/&gt;</code></button>
+    <button type="button" data-cmd="link" class="cdoc-text-fmt" title="Link (⌘K)" aria-label="Link">Link</button>
+    <span class="cdoc-text-sep" aria-hidden="true"></span>
+    <button type="button" data-cmd="comment" class="cdoc-text-comment" title="Comment (⌘⌥M)" aria-label="Comment"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5h10v7H7l-3 2.5v-2.5H3z"/></svg>Comment</button>
   </div>`);
-  const ic = (d: string) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
-  const writebar = el(`<div class="cdoc-text-writebar" role="toolbar" aria-label="Format" hidden><div class="wb-panel"><div class="wb-tools">
-    <button type="button" data-cmd="comment" class="wb-comment" tabindex="-1" aria-label="Comment">${ic('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12z"/>')}</button>
+  const ic = (d: string) => `<svg class="cdoc-text-i" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+  const writebar = el(`<div class="cdoc-text-writebar" role="toolbar" aria-label="Format" hidden><div class="cdoc-text-wb-panel"><div class="cdoc-text-wb-tools">
+    <button type="button" data-cmd="comment" class="cdoc-text-wb-comment" tabindex="-1" aria-label="Comment">${ic('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12z"/>')}</button>
     <button type="button" data-act="type" tabindex="-1" aria-label="Turn into">${ic('<path d="M4 7V4h16v3M9 20h6M12 4v16"/>')}</button>
-    <span class="sep" aria-hidden="true"></span>
-    <button type="button" data-cmd="bold" class="fmt" tabindex="-1" aria-label="Bold">${ic('<path d="M7 5h6.5a3.5 3.5 0 0 1 0 7H7zM7 12h7.5a3.5 3.5 0 0 1 0 7H7z"/>')}</button>
-    <button type="button" data-cmd="italic" class="fmt" tabindex="-1" aria-label="Italic">${ic('<path d="M19 4h-9M14 20H5M15 4 9 20"/>')}</button>
-    <button type="button" data-cmd="underline" class="fmt" tabindex="-1" aria-label="Underline">${ic('<path d="M6 4v6a6 6 0 0 0 12 0V4M4 20h16"/>')}</button>
-    <button type="button" data-cmd="strikeThrough" class="fmt" tabindex="-1" aria-label="Strikethrough">${ic('<path d="M16 4H9a3 3 0 0 0-2.8 4M14 12a4 4 0 0 1 0 8H6M4 12h16"/>')}</button>
-    <button type="button" data-cmd="code" class="fmt" tabindex="-1" aria-label="Code">${ic('<path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/>')}</button>
-    <button type="button" data-cmd="link" class="fmt" tabindex="-1" aria-label="Link">${ic('<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>')}</button>
-    <span class="sep fmt-sep" aria-hidden="true"></span>
-    <button type="button" data-act="bullet" class="wb-blk" tabindex="-1" aria-label="Bulleted list">${ic('<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>')}</button>
-    <button type="button" data-act="todo" class="wb-blk" tabindex="-1" aria-label="To-do">${ic('<rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="m8.5 12 2.5 2.5 4.5-5"/>')}</button>
-    <button type="button" data-act="outdent" class="wb-blk" tabindex="-1" aria-label="Outdent">${ic('<path d="M21 6H11M21 12H11M21 18H11M7 8l-4 4 4 4"/>')}</button>
-    <button type="button" data-act="indent" class="wb-blk" tabindex="-1" aria-label="Indent">${ic('<path d="M21 6H11M21 12H11M21 18H11M3 8l4 4-4 4"/>')}</button>
-  </div><button type="button" data-act="done" class="wb-done" tabindex="-1" aria-label="Done">${ic('<path d="M20 6 9 17l-5-5"/>')}</button></div></div>`);
+    <span class="cdoc-text-sep" aria-hidden="true"></span>
+    <button type="button" data-cmd="bold" class="cdoc-text-fmt" tabindex="-1" aria-label="Bold">${ic('<path d="M7 5h6.5a3.5 3.5 0 0 1 0 7H7zM7 12h7.5a3.5 3.5 0 0 1 0 7H7z"/>')}</button>
+    <button type="button" data-cmd="italic" class="cdoc-text-fmt" tabindex="-1" aria-label="Italic">${ic('<path d="M19 4h-9M14 20H5M15 4 9 20"/>')}</button>
+    <button type="button" data-cmd="underline" class="cdoc-text-fmt" tabindex="-1" aria-label="Underline">${ic('<path d="M6 4v6a6 6 0 0 0 12 0V4M4 20h16"/>')}</button>
+    <button type="button" data-cmd="strikeThrough" class="cdoc-text-fmt" tabindex="-1" aria-label="Strikethrough">${ic('<path d="M16 4H9a3 3 0 0 0-2.8 4M14 12a4 4 0 0 1 0 8H6M4 12h16"/>')}</button>
+    <button type="button" data-cmd="code" class="cdoc-text-fmt" tabindex="-1" aria-label="Code">${ic('<path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/>')}</button>
+    <button type="button" data-cmd="link" class="cdoc-text-fmt" tabindex="-1" aria-label="Link">${ic('<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>')}</button>
+    <span class="cdoc-text-sep cdoc-text-fmt-sep" aria-hidden="true"></span>
+    <button type="button" data-act="bullet" class="cdoc-text-wb-blk" tabindex="-1" aria-label="Bulleted list">${ic('<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>')}</button>
+    <button type="button" data-act="todo" class="cdoc-text-wb-blk" tabindex="-1" aria-label="To-do">${ic('<rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="m8.5 12 2.5 2.5 4.5-5"/>')}</button>
+    <button type="button" data-act="outdent" class="cdoc-text-wb-blk" tabindex="-1" aria-label="Outdent">${ic('<path d="M21 6H11M21 12H11M21 18H11M7 8l-4 4 4 4"/>')}</button>
+    <button type="button" data-act="indent" class="cdoc-text-wb-blk" tabindex="-1" aria-label="Indent">${ic('<path d="M21 6H11M21 12H11M21 18H11M3 8l4 4-4 4"/>')}</button>
+  </div><button type="button" data-act="done" class="cdoc-text-wb-done" tabindex="-1" aria-label="Done">${ic('<path d="M20 6 9 17l-5-5"/>')}</button></div></div>`);
   document.body.append(slashEl, blockMenuEl, bubble, writebar);
   const u: UI = { slashEl, blockMenuEl, bubble, writebar, slash: null, menuFor: null, writing: false, writingInst: null, writingId: null, markFades: () => {} };
   ui = u;
@@ -99,7 +102,7 @@ function makeUI(): UI {
   document.addEventListener("selectionchange", () => requestAnimationFrame(showBubble));
   blockMenuEl.addEventListener("mousedown", (e) => { if (u.writing) e.preventDefault(); });
   blockMenuEl.addEventListener("keydown", (e) => {
-    const items = [...blockMenuEl.querySelectorAll<HTMLElement>(".item")];
+    const items = [...blockMenuEl.querySelectorAll<HTMLElement>(".cdoc-text-item")];
     const i = items.indexOf(document.activeElement as HTMLElement);
     if (e.key === "ArrowDown") { e.preventDefault(); items[(i + 1) % items.length].focus(); }
     if (e.key === "ArrowUp") { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
@@ -115,8 +118,8 @@ function makeUI(): UI {
   document.addEventListener("visibilitychange", () => { if (document.hidden) instances.forEach((i) => i.flush()); });
   writebar.addEventListener("mousedown", (e) => e.preventDefault());
   writebar.addEventListener("click", onWritebar);
-  const tools = writebar.querySelector(".wb-tools") as HTMLElement;
-  const mark = () => { tools.classList.toggle("more-l", tools.scrollLeft > 2); tools.classList.toggle("more-r", tools.scrollLeft + tools.clientWidth < tools.scrollWidth - 2); };
+  const tools = writebar.querySelector(".cdoc-text-wb-tools") as HTMLElement;
+  const mark = () => { tools.classList.toggle("cdoc-text-more-l", tools.scrollLeft > 2); tools.classList.toggle("cdoc-text-more-r", tools.scrollLeft + tools.clientWidth < tools.scrollWidth - 2); };
   tools.addEventListener("scroll", mark, { passive: true });
   new ResizeObserver(mark).observe(tools);
   u.markFades = mark;
@@ -189,10 +192,10 @@ function showBubble(): void {
   const formats = inst.canEdit() && c.isContentEditable && !TYPES[inst.current((c.closest(".cdoc-blk") as HTMLElement).dataset.id!)?.type ?? "p"]?.plain;
   const comments = inst.canComment();
   if (!formats && !comments) { ui.bubble.hidden = true; return; }
-  ui.bubble.classList.toggle("read", !formats);
-  ui.bubble.classList.toggle("no-comment", !comments);
+  ui.bubble.classList.toggle("cdoc-text-read", !formats);
+  ui.bubble.classList.toggle("cdoc-text-no-comment", !comments);
   ui.bubble.hidden = false;
-  if (formats) for (const b of ui.bubble.querySelectorAll<HTMLButtonElement>("button.fmt")) b.classList.toggle("on", commandOn(b.dataset.cmd!, s));
+  if (formats) for (const b of ui.bubble.querySelectorAll<HTMLButtonElement>("button.cdoc-text-fmt")) b.classList.toggle("cdoc-text-on", commandOn(b.dataset.cmd!, s));
   const w = ui.bubble.offsetWidth, h = ui.bubble.offsetHeight;
   const top = rect.top - h - 8 < 4 ? rect.bottom + 8 : rect.top - h - 8;
   ui.bubble.style.top = `${top}px`;
@@ -226,12 +229,12 @@ function updateWritebar(): void {
   if (!inst || !d) return;
   const s = document.getSelection()!;
   const wb = ui.writebar;
-  wb.classList.toggle("plain", !!TYPES[d.type]?.plain);
-  for (const b of wb.querySelectorAll<HTMLButtonElement>("button.fmt")) b.classList.toggle("on", commandOn(b.dataset.cmd!, s));
-  wb.querySelector('[data-act="bullet"]')!.classList.toggle("on", d.type === "bullet");
-  wb.querySelector('[data-act="todo"]')!.classList.toggle("on", d.type === "todo");
+  wb.classList.toggle("cdoc-text-plain", !!TYPES[d.type]?.plain);
+  for (const b of wb.querySelectorAll<HTMLButtonElement>("button.cdoc-text-fmt")) b.classList.toggle("cdoc-text-on", commandOn(b.dataset.cmd!, s));
+  wb.querySelector('[data-act="bullet"]')!.classList.toggle("cdoc-text-on", d.type === "bullet");
+  wb.querySelector('[data-act="todo"]')!.classList.toggle("cdoc-text-on", d.type === "todo");
   (wb.querySelector('[data-act="outdent"]') as HTMLButtonElement).disabled = !((d.indent ?? 0) > 0);
-  (wb.querySelector(".wb-comment") as HTMLElement).hidden = !(inst.canComment() && selectedContent() && s.toString().trim());
+  (wb.querySelector(".cdoc-text-wb-comment") as HTMLElement).hidden = !(inst.canComment() && selectedContent() && s.toString().trim());
   keepCaretVisible();
 }
 function keepCaretVisible(): void {
@@ -299,24 +302,24 @@ function drawSlash(): void {
   if (!ui?.slash) return;
   const { slashEl } = ui, slash = ui.slash;
   slashEl.replaceChildren();
-  slashEl.append(Object.assign(document.createElement("div"), slash.items.length ? { className: "section", textContent: "Blocks" } : { className: "empty", textContent: "No blocks match" }));
+  slashEl.append(Object.assign(document.createElement("div"), slash.items.length ? { className: "cdoc-text-section", textContent: "Blocks" } : { className: "cdoc-text-nomatch", textContent: "No blocks match" }));
   slash.items.forEach(([, t], i) => {
     const b = document.createElement("button");
     b.type = "button";
-    b.className = "item" + (i === slash.index ? " active" : "");
+    b.className = "cdoc-text-item" + (i === slash.index ? " cdoc-text-active" : "");
     b.setAttribute("role", "option");
     b.setAttribute("aria-selected", String(i === slash.index));
     b.tabIndex = -1;
-    b.innerHTML = `<span class="icon"></span><span><span class="label"></span><span class="hint"></span></span>`;
-    b.querySelector(".icon")!.textContent = t.icon;
-    b.querySelector(".label")!.textContent = t.label;
-    b.querySelector(".hint")!.textContent = t.hint;
+    b.innerHTML = `<span class="cdoc-text-icon"></span><span><span class="cdoc-text-label"></span><span class="cdoc-text-hint"></span></span>`;
+    b.querySelector(".cdoc-text-icon")!.textContent = t.icon;
+    b.querySelector(".cdoc-text-label")!.textContent = t.label;
+    b.querySelector(".cdoc-text-hint")!.textContent = t.hint;
     b.addEventListener("mousedown", (e) => { e.preventDefault(); slash.index = i; chooseSlash(); });
     slashEl.append(b);
   });
   slashEl.hidden = false;
   place(slashEl, caretRect());
-  slashEl.querySelector(".active")?.scrollIntoView({ block: "nearest" });
+  slashEl.querySelector(".cdoc-text-active")?.scrollIntoView({ block: "nearest" });
 }
 function closeSlash(): void { if (!ui) return; ui.slash = null; ui.slashEl.hidden = true; }
 function slashKey(e: KeyboardEvent): boolean {
@@ -365,23 +368,23 @@ function openBlockMenu(inst: CdocText, id: string, anchor: Element, { keepFocus 
   const item = (label: string, run: () => void, cls = "") => {
     const b = document.createElement("button");
     b.type = "button";
-    b.className = "item " + cls;
+    b.className = "cdoc-text-item" + (cls ? " cdoc-text-" + cls : "");
     b.setAttribute("role", "menuitem");
     b.textContent = label;
     b.addEventListener("click", () => { closeBlockMenu(); run(); });
     blockMenuEl.append(b);
   };
   if (!TYPES[d.type].void) {
-    blockMenuEl.append(Object.assign(document.createElement("div"), { className: "section", textContent: "Turn into" }));
+    blockMenuEl.append(Object.assign(document.createElement("div"), { className: "cdoc-text-section", textContent: "Turn into" }));
     for (const [k, t] of Object.entries(TYPES)) {
       if (t.void) continue;
       const b = document.createElement("button");
       b.type = "button";
-      b.className = "item" + (k === d.type ? " active" : "");
+      b.className = "cdoc-text-item" + (k === d.type ? " cdoc-text-active" : "");
       b.setAttribute("role", "menuitem");
-      b.innerHTML = `<span class="icon"></span><span class="label"></span>`;
-      b.querySelector(".icon")!.textContent = t.icon;
-      b.querySelector(".label")!.textContent = t.label;
+      b.innerHTML = `<span class="cdoc-text-icon"></span><span class="cdoc-text-label"></span>`;
+      b.querySelector(".cdoc-text-icon")!.textContent = t.icon;
+      b.querySelector(".cdoc-text-label")!.textContent = t.label;
       b.addEventListener("click", () => { closeBlockMenu(); inst.setType(id, k); inst.focusBlock(id); });
       blockMenuEl.append(b);
     }
@@ -396,7 +399,7 @@ function openBlockMenu(inst: CdocText, id: string, anchor: Element, { keepFocus 
   blockMenuEl.hidden = false;
   blockMenuEl.style.maxHeight = "";
   place(blockMenuEl, anchor.getBoundingClientRect());
-  if (!keepFocus) (blockMenuEl.querySelector(".item") as HTMLElement | null)?.focus();
+  if (!keepFocus) (blockMenuEl.querySelector(".cdoc-text-item") as HTMLElement | null)?.focus();
 }
 function closeBlockMenu(): void { if (!ui) return; ui.blockMenuEl.hidden = true; ui.menuFor = null; }
 
@@ -426,10 +429,22 @@ export class CdocText extends HTMLElement {
   #dropLine!: HTMLDivElement;
   #changeQueued = false;
 
+  #pickImage: (() => Promise<{ key: string } | null | undefined>) | null = null;
+  #imageUrl: ((ref: string) => string | null | undefined) | null = null;
+
   /** Optional: lets the user choose a picture; resolves with its reference ({ key }) or null. Without it there are no image blocks to add. */
-  pickImage: (() => Promise<{ key: string } | null | undefined>) | null = null;
+  get pickImage(): (() => Promise<{ key: string } | null | undefined>) | null { return this.#pickImage; }
+  set pickImage(fn: (() => Promise<{ key: string } | null | undefined>) | null) {
+    if (fn != null && typeof fn !== "function") { warn("cdoc-text:pickImage", `cdoc-text: pickImage must be a function () => Promise<{ key } | null> (got ${typeOf(fn)}).`, true); return; }
+    this.#pickImage = fn ?? null;
+  }
   /** Optional: the URL of a picture's reference (null when it is missing). */
-  imageUrl: ((ref: string) => string | null | undefined) | null = null;
+  get imageUrl(): ((ref: string) => string | null | undefined) | null { return this.#imageUrl; }
+  set imageUrl(fn: ((ref: string) => string | null | undefined) | null) {
+    if (fn != null && typeof fn !== "function") { warn("cdoc-text:imageUrl", `cdoc-text: imageUrl must be a function (ref) => url (got ${typeOf(fn)}).`, true); return; }
+    this.#imageUrl = fn ?? null;
+    if (this.#built && this.#ready) this.refresh();
+  }
 
   get store(): TextStore | null { return this.#store; }
   set store(s: TextStore | null) {
@@ -463,6 +478,7 @@ export class CdocText extends HTMLElement {
   get records(): TextRecord[] { return this.list().map(({ id, data }) => ({ id, data: { ...data } })); }
 
   connectedCallback(): void {
+    upgradeProperties(this, PROPS);
     instances.add(this);
     this.#build();
     checkAttributes(this, ATTRS);
@@ -636,7 +652,7 @@ export class CdocText extends HTMLElement {
     if (this.#editable) {
       const g = document.createElement("div");
       g.className = "cdoc-blk-gutter";
-      g.innerHTML = `<button type="button" class="add" tabindex="-1" title="Add a block below" aria-label="Add a block below">+</button><button type="button" class="handle" draggable="true" title="Drag to move, click for the menu" aria-label="Block menu">⋮⋮</button>`;
+      g.innerHTML = `<button type="button" class="cdoc-blk-add" tabindex="-1" title="Add a block below" aria-label="Add a block below">+</button><button type="button" class="cdoc-blk-handle" draggable="true" title="Drag to move, click for the menu" aria-label="Block menu">⋮⋮</button>`;
       block.append(g);
     }
     if (["bullet", "numbered", "callout"].includes(t)) { const m = document.createElement("span"); m.className = "cdoc-blk-marker"; m.setAttribute("aria-hidden", "true"); block.append(m); }
@@ -676,7 +692,7 @@ export class CdocText extends HTMLElement {
     el.dataset.depth = String(depth % 3);
     const marker = el.querySelector(".cdoc-blk-marker") as HTMLElement | null;
     if (data.type === "numbered" && marker) marker.dataset.n = String(n);
-    if (data.type === "todo") { el.classList.toggle("checked", !!data.checked); (el.querySelector("input") as HTMLInputElement).checked = !!data.checked; }
+    if (data.type === "todo") { el.classList.toggle("cdoc-blk-checked", !!data.checked); (el.querySelector("input") as HTMLInputElement).checked = !!data.checked; }
     const c = el.querySelector(".cdoc-blk-content") as HTMLElement;
     if (data.type === "image") {
       const url = data.ref ? this.imageUrl?.(data.ref) : null;
@@ -685,7 +701,7 @@ export class CdocText extends HTMLElement {
         if (!img) { c.replaceChildren(); img = document.createElement("img"); c.append(img); }
         if (img.getAttribute("src") !== url) img.src = url;
         img.alt = "";
-      } else c.innerHTML = `<div class="missing">${data.ref ? "The image is missing." : "No image."}</div>`;
+      } else c.innerHTML = `<div class="cdoc-blk-missing">${data.ref ? "The image is missing." : "No image."}</div>`;
     }
     if (c.isContentEditable && document.activeElement !== c && this.contentOf(id) !== (TYPES[data.type].plain ? data.text || "" : sanitize(data.text || ""))) this.#fill(c, data.type, data.text);
     if (!c.isContentEditable && !TYPES[data.type].void) {
@@ -728,7 +744,7 @@ export class CdocText extends HTMLElement {
       seen.add(id);
     }
     for (const [id, el] of this.#els) if (!seen.has(id)) { el.remove(); this.#els.delete(id); }
-    editor.classList.toggle("lonely", items.length === 1 && !items[0].data.text);
+    editor.classList.toggle("cdoc-text-lonely", items.length === 1 && !items[0].data.text);
     this.#emptyEl.hidden = this.#editable || items.length > 0 || !this.getAttribute("empty");
     this.#tail.hidden = !this.#editable;
     if (active && this.#els.has(active) && document.activeElement !== this.contentEl(active)) setCaret(this.contentEl(active), caret < 0 ? Infinity : caret);
@@ -884,14 +900,14 @@ export class CdocText extends HTMLElement {
       const block = t.closest(".cdoc-blk") as HTMLElement | null;
       if (!block) return;
       const id = block.dataset.id!;
-      if (t.closest(".add")) {
+      if (t.closest(".cdoc-blk-add")) {
         const d = this.current(id)!;
         const nid = !TYPES[d.type].void && !this.contentEl(id)!.textContent && d.type === "p" ? id : this.insertAfter(id, { type: "p" });
         this.focusBlock(nid, 0);
         document.execCommand("insertText", false, "/");
         return;
       }
-      if (t.closest(".handle")) { openBlockMenu(this, id, t.closest(".handle")!); return; }
+      if (t.closest(".cdoc-blk-handle")) { openBlockMenu(this, id, t.closest(".cdoc-blk-handle")!); return; }
       if (t.matches('.cdoc-blk[data-type="todo"] input')) { this.change(id, { checked: (t as HTMLInputElement).checked, text: this.contentOf(id) }); this.render(); }
     });
     this.#tail.addEventListener("mousedown", (e) => {
@@ -909,7 +925,7 @@ export class CdocText extends HTMLElement {
       }
       return { before: null };
     };
-    const endDrag = () => { if (this.#dragId) this.#els.get(this.#dragId)?.classList.remove("dragging"); this.#dragId = null; this.#dropLine.remove(); };
+    const endDrag = () => { if (this.#dragId) this.#els.get(this.#dragId)?.classList.remove("cdoc-blk-dragging"); this.#dragId = null; this.#dropLine.remove(); };
     editor.addEventListener("dragstart", (e) => {
       const hd = (e.target as Element).closest?.(".handle");
       if (!hd) return;
@@ -918,7 +934,7 @@ export class CdocText extends HTMLElement {
       e.dataTransfer!.effectAllowed = "move";
       e.dataTransfer!.setData("text/plain", htmlToText(this.contentOf(this.#dragId)));
       e.dataTransfer!.setDragImage(block, 0, 0);
-      requestAnimationFrame(() => block.classList.add("dragging"));
+      requestAnimationFrame(() => block.classList.add("cdoc-blk-dragging"));
     });
     editor.addEventListener("dragover", (e) => {
       if (!this.#dragId) return;
@@ -969,7 +985,7 @@ export class CdocText extends HTMLElement {
     if (!TYPES[d.type].plain && e.inputType === "insertText" && /[`*_~]/.test(e.data || "")) this.#inlineMarkdown();
     this.change(id, { text: this.contentOf(id) }, { later: true });
     updateSlash(this, c, id);
-    this.#editor.classList.toggle("lonely", this.list().length === 1 && !c.textContent);
+    this.#editor.classList.toggle("cdoc-text-lonely", this.list().length === 1 && !c.textContent);
   }
 
   #onKeyDown(e: KeyboardEvent): void {

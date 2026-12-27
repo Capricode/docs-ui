@@ -88,9 +88,9 @@ test("“/” opens the block menu; typing filters it, Enter turns the block", a
   await page.keyboard.type("/");
   const menu = page.locator(".cdoc-text-menu[role=listbox]");
   await expect(menu).toBeVisible();
-  await expect(menu.locator(".item").first()).toContainText("Text");
+  await expect(menu.locator(".cdoc-text-item").first()).toContainText("Text");
   await page.keyboard.type("quo");
-  await expect(menu.locator(".item .label")).toHaveText(["Quote"]);
+  await expect(menu.locator(".cdoc-text-item .cdoc-text-label")).toHaveText(["Quote"]);
   await page.keyboard.press("Enter");
   await expect(menu).toBeHidden();
   await expect(page.locator("cdoc-text .cdoc-blk").nth(1)).toHaveAttribute("data-type", "quote");

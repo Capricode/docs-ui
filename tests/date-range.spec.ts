@@ -15,10 +15,10 @@ test("picks a range with two clicks and sends cdoc-change", async ({ page }) => 
   await mount(page, `<form><cdoc-date-range name="when" label="Dates"></cdoc-date-range></form>`);
   await page.locator(".cdoc-dr-field").click();
   await expect(page.locator(".cdoc-dr-pop")).toBeVisible();
-  await expect(page.locator(".cdoc-dr-pop .month")).toHaveText("March 2026");
-  await expect(page.locator("td.today")).toHaveText("11");
+  await expect(page.locator(".cdoc-dr-month")).toHaveText("March 2026");
+  await expect(page.locator("td.cdoc-dr-today")).toHaveText("11");
   await page.locator('td[data-date="2026-03-20"]').click();
-  await expect(page.locator(".cdoc-dr-pop .status")).toHaveText("Now pick the last day.");
+  await expect(page.locator(".cdoc-dr-status")).toHaveText("Now pick the last day.");
   await page.locator('td[data-date="2026-03-16"]').click(); // before the first: swapped
   await expect(page.locator(".cdoc-dr-pop")).toBeHidden();
   expect(await value(page)).toEqual({ start: "2026-03-16", end: "2026-03-20" });
@@ -31,7 +31,7 @@ test("presets: today, this week, next 7 days", async ({ page }) => {
   await mount(page, `<cdoc-date-range></cdoc-date-range>`);
   const pick = async (name: string) => {
     await page.locator(".cdoc-dr-field").click();
-    await page.locator(".cdoc-dr-pop .presets button", { hasText: name }).click();
+    await page.locator(".cdoc-dr-presets button", { hasText: name }).click();
     return value(page);
   };
   expect(await pick("Today")).toEqual({ start: "2026-03-11", end: "2026-03-11" });
@@ -49,7 +49,7 @@ test("keyboard: arrows, Page Down, Enter twice; Escape closes and returns focus"
   await expect(page.locator("td:focus")).toHaveAttribute("data-date", "2026-03-19");
   await page.keyboard.press("Enter");
   await page.keyboard.press("PageDown");
-  await expect(page.locator(".cdoc-dr-pop .month")).toHaveText("April 2026");
+  await expect(page.locator(".cdoc-dr-month")).toHaveText("April 2026");
   await expect(page.locator("td:focus")).toHaveAttribute("data-date", "2026-04-19");
   await page.keyboard.press("Home"); // to Monday
   await expect(page.locator("td:focus")).toHaveAttribute("data-date", "2026-04-13");
@@ -68,7 +68,7 @@ test("keyboard: arrows, Page Down, Enter twice; Escape closes and returns focus"
 test("single: one click picks one day", async ({ page }) => {
   await mount(page, `<form><cdoc-date-range single name="day"></cdoc-date-range></form>`);
   await page.locator(".cdoc-dr-field").click();
-  await expect(page.locator(".cdoc-dr-pop .presets button")).toHaveText(["Today", "Tomorrow", "In a week"]);
+  await expect(page.locator(".cdoc-dr-presets button")).toHaveText(["Today", "Tomorrow", "In a week"]);
   await page.locator('td[data-date="2026-03-24"]').click();
   expect(await value(page)).toEqual({ start: "2026-03-24", end: "2026-03-24" });
   const fd = await page.evaluate(() => [...new FormData(document.querySelector("form")!).entries()]);
@@ -80,14 +80,14 @@ test("min and max: days outside can't be picked or reached", async ({ page }) =>
   await page.locator(".cdoc-dr-field").click();
   await expect(page.locator('td[data-date="2026-03-09"]')).toHaveAttribute("aria-disabled", "true");
   await page.locator('td[data-date="2026-03-09"]').click({ force: true });
-  await expect(page.locator(".cdoc-dr-pop .status")).toBeHidden();
+  await expect(page.locator(".cdoc-dr-status")).toBeHidden();
   await page.keyboard.press("PageDown");
   await expect(page.locator("td:focus")).toHaveAttribute("data-date", "2026-03-20");
 });
 
 test("attributes start/end, required, clear and reset", async ({ page }) => {
   await mount(page, `<form><cdoc-date-range name="when" required start="2026-05-04" end="2026-05-08"></cdoc-date-range></form>`);
-  await expect(page.locator(".cdoc-dr-field .text")).not.toHaveText("");
+  await expect(page.locator(".cdoc-dr-field .cdoc-dr-text")).not.toHaveText("");
   expect(await page.evaluate(() => document.querySelector("form")!.checkValidity())).toBe(true);
   await expect(page.locator(".cdoc-dr-clear")).toBeHidden(); // required: no clear button
   await page.evaluate(() => { document.querySelector("cdoc-date-range")!.value = null; });
