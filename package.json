@@ -1,0 +1,42 @@
+{
+  "name": "@capricode/docs-ui",
+  "version": "1.0.0",
+  "description": "cdoc: styles and web components for Capricode Docs doc pages. CSS first, components only where behaviour is needed.",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/capricode/docs-ui.git"
+  },
+  "homepage": "https://docs.capricode.ch/ui/",
+  "files": [
+    "dist"
+  ],
+  "types": "dist/cdoc.d.ts",
+  "exports": {
+    "./cdoc.js": "./dist/cdoc.js",
+    "./lm.js": "./dist/lm.js",
+    "./cdoc.css": "./dist/cdoc.css",
+    "./icons.svg": "./dist/icons.svg",
+    "./custom-elements.json": "./dist/custom-elements.json",
+    "./vscode.html-custom-data.json": "./dist/vscode.html-custom-data.json"
+  },
+  "customElements": "dist/custom-elements.json",
+  "scripts": {
+    "build": "tsc --noEmit && vite build && node scripts/build-css.mjs && node scripts/gen-meta.mjs && node scripts/copy-types.mjs",
+    "check": "tsc --noEmit",
+    "sync-tokens": "node scripts/sync-tokens.mjs",
+    "test": "playwright test",
+    "serve": "node scripts/serve.mjs",
+    "release": "scripts/release.sh"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "1.65.1",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.6"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

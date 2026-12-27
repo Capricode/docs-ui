@@ -1,0 +1,217 @@
+// cdoc __VERSION__: types of the cdoc UI package (cdoc.js and lm.js) for
+// Capricode Docs doc pages. MIT licence.
+//
+// A page opts in with two comment lines at the top of its script:
+//   // @ts-check
+//   /// <reference types="/ui/__VERSION__/cdoc.d.ts" />
+// (the page runtime's own types, `lm`, are at /ui/lm.d.ts). Then
+// document.querySelector("cdoc-combobox") is a CdocCombobox and its events
+// carry typed `detail`s.
+//
+// This file declares globals only (no imports or exports), so a reference
+// line is enough.
+
+/** An option of <cdoc-combobox>. */
+interface CdocComboboxOption {
+  value: string;
+  label: string;
+  /** Shown next to the label, muted (a role, or "busy on Hockey Cup final"). */
+  hint?: string;
+  /** Options with the same group are shown under its heading. */
+  group?: string;
+  disabled?: boolean;
+  /** Draws attention to the option: its hint in the warning colour. */
+  marked?: boolean;
+  /** More words the filter matches (fixed and live lists). */
+  keywords?: string;
+  /** In events and selectedOptions: a selected value whose option isn't known. */
+  missing?: boolean;
+}
+type CdocComboboxSearchResult = CdocComboboxOption[] | { options: CdocComboboxOption[]; more?: boolean };
+type CdocComboboxSearch = (query: string, ctx: { signal: AbortSignal; offset: number }) => Promise<CdocComboboxSearchResult> | CdocComboboxSearchResult;
+type CdocComboboxResolve = (values: string[]) => Promise<CdocComboboxOption[]> | CdocComboboxOption[];
+
+interface CdocComboboxChangeDetail {
+  /** A string, or string[] with `multiple`. */
+  value: string | string[];
+  /** The full option objects of the selection (unknown ones with `missing: true`). */
+  options: CdocComboboxOption[];
+}
+interface CdocComboboxCreateDetail { text: string }
+interface CdocComboboxSearchDetail { query: string }
+
+/** <cdoc-combobox>: pick one or several from a list with search. A form field. */
+interface CdocCombobox extends HTMLElement {
+  /** A fixed list (filtered by the component); set it again on every change for a live list. */
+  options: CdocComboboxOption[];
+  /** The selected value, or values with `multiple`. */
+  value: string | string[];
+  /** Loads options per search: when the list opens and after typing pauses (`debounce`). Return `{ options, more: true }` to page. */
+  search: CdocComboboxSearch | null;
+  /** Labels of selected values that may not be among the options. */
+  selected: CdocComboboxOption[];
+  /** Asked once for the labels of values shown without an option. */
+  resolve: CdocComboboxResolve | null;
+  readonly selectedOptions: CdocComboboxOption[];
+  multiple: boolean;
+  creatable: boolean;
+  disabled: boolean;
+  required: boolean;
+  name: string;
+  placeholder: string;
+  /** Milliseconds after the last key before `search` runs (default 200). */
+  debounce: number;
+  /** Characters needed before `search` runs (default 0). */
+  minChars: number;
+  readonly form: HTMLFormElement | null;
+  readonly validity: ValidityState;
+  readonly validationMessage: string;
+  readonly willValidate: boolean;
+  readonly isOpen: boolean;
+  checkValidity(): boolean;
+  reportValidity(): boolean;
+  /** Removes every selected value (sends cdoc-change). */
+  clear(): void;
+  show(): void;
+  hide(): void;
+  /** Runs the current search again. */
+  reload(): void;
+  addEventListener<K extends keyof CdocComboboxEventMap>(type: K, listener: (this: CdocCombobox, ev: CdocComboboxEventMap[K]) => unknown, options?: boolean | AddEventListenerOptions): void;
+  addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
+  removeEventListener<K extends keyof CdocComboboxEventMap>(type: K, listener: (this: CdocCombobox, ev: CdocComboboxEventMap[K]) => unknown, options?: boolean | EventListenerOptions): void;
+  removeEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions): void;
+}
+interface CdocComboboxEventMap extends HTMLElementEventMap {
+  "cdoc-change": CustomEvent<CdocComboboxChangeDetail>;
+  "cdoc-create": CustomEvent<CdocComboboxCreateDetail>;
+  "cdoc-search": CustomEvent<CdocComboboxSearchDetail>;
+}
+declare var CdocCombobox: { prototype: CdocCombobox; new (): CdocCombobox };
+
+/** ISO dates ("2027-01-12"); start <= end, equal with `single`. */
+interface CdocDateRangeValue { start: string; end: string }
+interface CdocDateRangePreset { label: string; value: CdocDateRangeValue | (() => CdocDateRangeValue) }
+interface CdocDateRangeChangeDetail { value: CdocDateRangeValue | null }
+
+/** <cdoc-date-range>: a from–to range (or one date with `single`) in a month view with presets. A form field ("start/end"). */
+interface CdocDateRange extends HTMLElement {
+  value: CdocDateRangeValue | null;
+  readonly start: string | null;
+  readonly end: string | null;
+  /** Shortcuts beside the month (default: Today, This week, Next 7 days). */
+  presets: CdocDateRangePreset[];
+  single: boolean;
+  min: string | null;
+  max: string | null;
+  disabled: boolean;
+  required: boolean;
+  name: string;
+  placeholder: string;
+  readonly form: HTMLFormElement | null;
+  readonly validity: ValidityState;
+  readonly validationMessage: string;
+  readonly willValidate: boolean;
+  readonly isOpen: boolean;
+  checkValidity(): boolean;
+  reportValidity(): boolean;
+  show(): void;
+  hide(): void;
+  addEventListener<K extends keyof CdocDateRangeEventMap>(type: K, listener: (this: CdocDateRange, ev: CdocDateRangeEventMap[K]) => unknown, options?: boolean | AddEventListenerOptions): void;
+  addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
+  removeEventListener<K extends keyof CdocDateRangeEventMap>(type: K, listener: (this: CdocDateRange, ev: CdocDateRangeEventMap[K]) => unknown, options?: boolean | EventListenerOptions): void;
+  removeEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions): void;
+}
+interface CdocDateRangeEventMap extends HTMLElementEventMap {
+  "cdoc-change": CustomEvent<CdocDateRangeChangeDetail>;
+}
+declare var CdocDateRange: { prototype: CdocDateRange; new (): CdocDateRange };
+
+/** One block of a <cdoc-text>. */
+interface CdocTextBlock {
+  /** p, h1, h2, h3, bullet, numbered, todo, quote, callout, code, divider, image */
+  type: "p" | "h1" | "h2" | "h3" | "bullet" | "numbered" | "todo" | "quote" | "callout" | "code" | "divider" | "image" | (string & {});
+  /** Inline HTML (b, i, u, s, code, a, br, mark); plain text in code blocks. */
+  text?: string;
+  order?: number;
+  /** 0–6 */
+  indent?: number;
+  /** To-dos */
+  checked?: boolean;
+  /** Image blocks: the picture's reference (pickImage's `key`). */
+  ref?: string;
+}
+interface CdocTextRecord { id: string; data: CdocTextBlock }
+/** Where a <cdoc-text> keeps its blocks; lm.js recordStore(collection) makes one from lm.db. */
+interface CdocTextStore {
+  list(): Promise<CdocTextRecord[]> | CdocTextRecord[];
+  /** Called now or soon and on every change, with all records; may return an unsubscribe function. */
+  subscribe(cb: (records: CdocTextRecord[]) => void): (() => void) | void;
+  set(id: string, data: CdocTextBlock): Promise<unknown>;
+  delete(id: string): Promise<unknown>;
+}
+interface CdocTextChangeDetail { records: CdocTextRecord[]; empty: boolean }
+interface CdocTextErrorDetail { error: unknown; message: string }
+
+/** <cdoc-text>: rich text in blocks (the Note template's editor). */
+interface CdocText extends HTMLElement {
+  store: CdocTextStore | null;
+  /** Lets the user choose a picture; without it there is no Image block. */
+  pickImage: (() => Promise<{ key: string } | null | undefined>) | null;
+  /** The URL of a picture's reference (null when missing). */
+  imageUrl: ((ref: string) => string | null | undefined) | null;
+  readOnly: boolean;
+  placeholder: string;
+  label: string;
+  /** Used for comment anchors (data-lm-comment) and lm.comments.open. */
+  collection: string | null;
+  readonly isEmpty: boolean;
+  readonly records: CdocTextRecord[];
+  /** Puts the caret at the end of the first block. */
+  focus(): void;
+  /** Draws again (after readonly, imageUrl or the pictures changed). */
+  refresh(): void;
+  /** Stores what is typed now instead of after the pause. */
+  flush(): void;
+  addEventListener<K extends keyof CdocTextEventMap>(type: K, listener: (this: CdocText, ev: CdocTextEventMap[K]) => unknown, options?: boolean | AddEventListenerOptions): void;
+  addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
+  removeEventListener<K extends keyof CdocTextEventMap>(type: K, listener: (this: CdocText, ev: CdocTextEventMap[K]) => unknown, options?: boolean | EventListenerOptions): void;
+  removeEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions): void;
+}
+interface CdocTextEventMap extends HTMLElementEventMap {
+  "cdoc-change": CustomEvent<CdocTextChangeDetail>;
+  "cdoc-error": CustomEvent<CdocTextErrorDetail>;
+}
+declare var CdocText: { prototype: CdocText; new (): CdocText };
+
+interface HTMLElementTagNameMap {
+  "cdoc-combobox": CdocCombobox;
+  "cdoc-date-range": CdocDateRange;
+  "cdoc-text": CdocText;
+}
+
+/** Turns on the console warnings of cdoc.js (also `?cdoc-debug` in the URL). */
+declare var CDOC_DEBUG: boolean | undefined;
+
+/** cdoc.js as a module (it also registers the elements when loaded with <script type="module">). */
+declare module "*/cdoc.js" {
+  export const version: string;
+  export const CdocCombobox: { prototype: CdocCombobox; new (): CdocCombobox };
+  export const CdocDateRange: { prototype: CdocDateRange; new (): CdocDateRange };
+  export const CdocText: { prototype: CdocText; new (): CdocText };
+  /** Blocks from plain text (one per line; "- ", "1. ", "[] ", "# " as in the shortcuts), with orders. */
+  export function fromText(text: string): CdocTextBlock[];
+  /** An icon element from the sprite. */
+  export function icon(name: string, cls?: string): SVGSVGElement;
+  export function iconNames(): string[];
+  export function debugMode(): boolean;
+}
+
+/** lm.js: optional bridges between the components and the page runtime (lm). */
+declare module "*/lm.js" {
+  /** A store for <cdoc-text>: a collection of the doc's records (a name or lm.db.collection(name)). */
+  export function recordStore(collection: string | { list(): Promise<{ id: string; data?: unknown }[]>; subscribe(cb: (records: { id: string; data?: unknown }[]) => void): unknown; set(id: string, data: unknown): Promise<unknown>; delete(id: string): Promise<unknown> }): CdocTextStore;
+  /** Returns a function to call on every change: draws once per frame, but waits while the focus is in a text field inside root. */
+  export function live(root: Element, draw: () => void): () => void;
+  /** Connects a <cdoc-text> to a collection: store, comment anchors, read-only for viewers, image blocks from the doc's files. Returns a function that stops following references. */
+  export function bindText(el: Element | string, collectionName: string): () => void;
+}

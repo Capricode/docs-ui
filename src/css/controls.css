@@ -1,0 +1,140 @@
+/* Buttons, fields, checkboxes, radios, switches, segmented controls, tabs. */
+
+/* ---- Buttons: quiet and bordered; primary is the persimmon one per view. */
+.cdoc-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1-5);
+  min-height: var(--cdoc-control);
+  min-width: 0;
+  margin: 0;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--cdoc-body);
+  font-weight: var(--weight-medium);
+  line-height: 1.2;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+  transition: background-color var(--duration-fast), border-color var(--duration-fast), color var(--duration-fast);
+}
+.cdoc-btn:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 1px; }
+.cdoc-btn > .cdoc-i { --cdoc-icon: var(--icon-md); }
+@media (hover: hover) { .cdoc-btn:hover:not(:disabled, [aria-disabled="true"]) { background: var(--color-hover); } }
+.cdoc-btn:active:not(:disabled, [aria-disabled="true"]) { background: var(--color-hover); }
+.cdoc-btn.primary { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-on-accent); }
+@media (hover: hover) { .cdoc-btn.primary:hover:not(:disabled, [aria-disabled="true"]) { background: var(--color-accent-hover); border-color: var(--color-accent-hover); } }
+.cdoc-btn.primary:active:not(:disabled, [aria-disabled="true"]) { background: var(--color-accent-hover); border-color: var(--color-accent-hover); }
+.cdoc-btn.danger { color: var(--color-danger); }
+.cdoc-btn.danger.primary { background: var(--cdoc-danger-solid); border-color: var(--cdoc-danger-solid); color: var(--color-on-danger); }
+@media (hover: hover) { .cdoc-btn.danger.primary:hover:not(:disabled) { background: var(--color-danger-strong); border-color: var(--color-danger-strong); color: var(--color-on-strong); } }
+.cdoc-btn.ghost { border-color: transparent; background: transparent; color: var(--color-text-muted); }
+@media (hover: hover) { .cdoc-btn.ghost:hover:not(:disabled) { color: var(--color-text); } }
+.cdoc-btn.link { min-height: 0; padding: 0; border: 0; background: none; color: var(--color-accent-text); font-weight: var(--weight-semibold); }
+@media (hover: hover) { .cdoc-btn.link:hover:not(:disabled) { background: none; text-decoration: underline; text-underline-offset: 2px; } }
+.cdoc-btn.sm { min-height: var(--cdoc-control-sm); padding: 0 var(--space-2-5); font-size: var(--text-sm); }
+.cdoc-btn.icon { width: var(--cdoc-control); padding: 0; flex: none; }
+.cdoc-btn.icon.sm { width: var(--cdoc-control-sm); }
+.cdoc-btn.icon:not(.primary) { border-color: transparent; background: transparent; color: var(--color-text-muted); }
+@media (hover: hover) { .cdoc-btn.icon:not(.primary):hover:not(:disabled) { color: var(--color-text); background: var(--color-hover); } }
+.cdoc-btn.block { display: flex; width: 100%; }
+.cdoc-btn:is(:disabled, [aria-disabled="true"]) { opacity: .5; cursor: default; }
+.cdoc-btn[aria-busy="true"] { cursor: progress; }
+.cdoc-btn[aria-busy="true"]::before { content: ""; width: 12px; height: 12px; border: 1.5px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: cdoc-spin .7s linear infinite; }
+@keyframes cdoc-spin { to { transform: rotate(360deg); } }
+.cdoc-btn .count { color: var(--color-text-muted); font-variant-numeric: tabular-nums; font-weight: var(--weight-medium); }
+.cdoc-btn.primary .count { color: inherit; opacity: .75; }
+
+/* A row of buttons; .cdoc-btns.end puts them at the right (dialogs, forms). */
+.cdoc-btns { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.cdoc-btns.end { justify-content: flex-end; }
+
+/* ---- Fields: a label above its control, a hint or error below.
+   <label class="cdoc-field"><span>Name</span><input name="name"></label> */
+.cdoc-field { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); min-width: 0; margin: 0; padding: 0; border: 0; color: var(--color-text-muted); font-size: var(--text-xs); font-weight: var(--weight-semibold); line-height: var(--leading-normal); }
+.cdoc-field > :is(input, select, textarea, cdoc-combobox, cdoc-date-range, .cdoc-seg, .cdoc-switch-row, .cdoc-check) { font-weight: var(--weight-regular); color: var(--color-text); }
+.cdoc-field > legend { padding: 0; margin-bottom: var(--space-1); }
+.cdoc-field .optional { color: var(--color-text-muted); font-weight: var(--weight-regular); }
+.cdoc-field:has(:required) > :is(span, label, legend):first-child::after { content: " *"; color: var(--color-text-faint); font-weight: var(--weight-regular); }
+.cdoc-hint, .cdoc-field small { color: var(--color-text-muted); font-size: var(--text-xs); font-weight: var(--weight-regular); }
+.cdoc-error { color: var(--color-danger); font-size: var(--text-xs); font-weight: var(--weight-medium); }
+.cdoc-field .cdoc-error:empty { display: none; }
+
+/* A form: one column, two from 560px with .cols (.wide spans both). */
+.cdoc-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+@media (min-width: 560px) { .cdoc-form.cols { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.cdoc-form.cols > :is(.wide, .cdoc-btns, fieldset) { grid-column: 1 / -1; }
+
+/* Input with a unit or an icon: <div class="cdoc-affix"><input><span>CHF</span></div> */
+.cdoc-affix { position: relative; display: flex; align-items: stretch; min-width: 0; }
+.cdoc-affix > :is(input, select) { flex: 1; }
+.cdoc-affix > :not(input, select) { display: flex; align-items: center; padding: 0 var(--space-2-5); border: 1px solid var(--color-border-strong); background: var(--color-surface-sunk); color: var(--color-text-muted); font-size: var(--text-sm); white-space: nowrap; }
+.cdoc-affix > :not(input, select):last-child { border-left: 0; border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
+.cdoc-affix > :not(input, select):first-child { border-right: 0; border-radius: var(--radius-sm) 0 0 var(--radius-sm); }
+.cdoc-affix > :is(input, select):not(:last-child) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.cdoc-affix > :is(input, select):not(:first-child) { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+
+/* ---- Checkbox and radio rows: <label class="cdoc-check"><input type="checkbox"> Text</label> */
+.cdoc-check { display: inline-grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; column-gap: var(--space-2); min-height: var(--cdoc-control-sm); padding-block: 4px; color: var(--color-text); font-size: var(--cdoc-body); font-weight: var(--weight-regular); line-height: var(--leading-normal); cursor: pointer; }
+.cdoc-check > input { flex: none; width: 16px; height: 16px; margin: calc((1lh - 16px) / 2) 0 0; cursor: pointer; }
+.cdoc-check:has(input:disabled) { color: var(--color-text-muted); cursor: default; }
+.cdoc-check .cdoc-hint { display: block; grid-column: 2; }
+@media (max-width: 760px), (pointer: coarse) { .cdoc-check { min-height: var(--cdoc-control); align-content: center; } .cdoc-check > input { width: 20px; height: 20px; margin: 0; } }
+.cdoc-checks { display: grid; gap: var(--space-0-5); }
+
+/* ---- Switch: an on/off setting that applies at once.
+   <input type="checkbox" role="switch" class="cdoc-switch"> */
+.cdoc-switch { -webkit-appearance: none; appearance: none; position: relative; flex: none; width: 36px; height: 20px; margin: 0; border: 0; border-radius: var(--radius-full); background: var(--color-border-strong); cursor: pointer; transition: background-color var(--duration-base) var(--ease-out); vertical-align: middle; }
+.cdoc-switch::before { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / .2); transition: transform var(--duration-base) var(--ease-out); }
+.cdoc-switch:checked { background: var(--color-accent); }
+.cdoc-switch:checked::before { transform: translateX(16px); }
+.cdoc-switch:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.cdoc-switch:disabled { opacity: .5; cursor: default; }
+/* A setting row: the label and its explanation left, the switch right. */
+.cdoc-switch-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); min-height: var(--cdoc-control); cursor: pointer; }
+.cdoc-switch-row > span { display: grid; gap: 1px; font-weight: var(--weight-semibold); color: var(--color-text); font-size: var(--cdoc-body); }
+.cdoc-switch-row > span small { font-weight: var(--weight-regular); color: var(--color-text-muted); font-size: var(--text-xs); }
+@media (max-width: 760px), (pointer: coarse) { .cdoc-switch { width: 44px; height: 26px; } .cdoc-switch::before { width: 22px; height: 22px; } .cdoc-switch:checked::before { transform: translateX(18px); } }
+
+/* ---- Segmented control: radios (or buttons with aria-pressed).
+   <div class="cdoc-seg" role="radiogroup" aria-label="View">
+     <label><input type="radio" name="view" value="list" checked><span>List</span></label> … */
+.cdoc-seg { display: inline-flex; max-width: 100%; padding: 2px; gap: 2px; border-radius: var(--radius-md); background: var(--color-surface-sunk); overflow-x: auto; scrollbar-width: none; vertical-align: middle; }
+.cdoc-seg::-webkit-scrollbar { display: none; }
+.cdoc-seg > label { position: relative; display: flex; flex: none; }
+.cdoc-seg > label > input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.cdoc-seg > label > span, .cdoc-seg > button { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1-5); min-height: calc(var(--cdoc-control) - 4px); padding: 0 var(--space-2-5); border: 0; border-radius: var(--radius-sm); background: none; color: var(--color-text-muted); font: inherit; font-size: var(--cdoc-body); font-weight: var(--weight-medium); white-space: nowrap; cursor: pointer; transition: color var(--duration-fast), background-color var(--duration-fast); }
+@media (hover: hover) { .cdoc-seg > label:hover > span, .cdoc-seg > button:hover { color: var(--color-text); } }
+.cdoc-seg > label > input:checked + span, .cdoc-seg > button:is([aria-pressed="true"], [aria-checked="true"], [aria-selected="true"]) { background: var(--color-surface); color: var(--color-text); box-shadow: inset 0 0 0 1px var(--color-border-strong); }
+.cdoc-seg > label > input:focus-visible + span { outline: 2px solid var(--color-focus); outline-offset: 0; }
+.cdoc-seg > label > input:disabled + span { opacity: .5; }
+.cdoc-seg.sm > label > span, .cdoc-seg.sm > button { min-height: calc(var(--cdoc-control-sm) - 4px); font-size: var(--text-sm); }
+.cdoc-seg.block { display: flex; } .cdoc-seg.block > * { flex: 1; } .cdoc-seg.block > label > span { flex: 1; }
+
+/* ---- Tabs: links (aria-current), buttons (role="tab", aria-selected) or
+   radios. With radios, put the panels in .cdoc-tab-panels in the same order
+   inside a .cdoc-tabset, and CSS shows the checked one (up to 8 tabs). */
+.cdoc-tabs { display: flex; gap: var(--space-0-5); margin: 0 0 var(--space-4); padding: 0; border-bottom: 1px solid var(--color-border); overflow-x: auto; scrollbar-width: none; list-style: none; }
+.cdoc-tabs::-webkit-scrollbar { display: none; }
+.cdoc-tabs > :is(a, button, label), .cdoc-tabs > li > a { position: relative; display: inline-flex; flex: none; align-items: center; gap: var(--space-1-5); min-height: var(--cdoc-control); margin: 0 0 -1px; padding: 0 var(--space-3); border: 0; border-bottom: 2px solid transparent; background: none; color: var(--color-text-muted); font: inherit; font-size: var(--cdoc-body); font-weight: var(--weight-medium); white-space: nowrap; text-decoration: none; cursor: pointer; }
+.cdoc-tabs > label > input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+@media (hover: hover) { .cdoc-tabs > :is(a, button, label):hover, .cdoc-tabs > li > a:hover { color: var(--color-text); } }
+.cdoc-tabs > :is(a[aria-current]:not([aria-current="false"]), button[aria-selected="true"], button[aria-current]:not([aria-current="false"]), label:has(> input:checked)), .cdoc-tabs > li > a[aria-current]:not([aria-current="false"]) { color: var(--color-text); font-weight: var(--weight-semibold); border-bottom-color: var(--color-accent); }
+.cdoc-tabs > label:has(> input:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: -2px; border-radius: var(--radius-xs); }
+.cdoc-tabs .count { color: var(--color-text-muted); font-weight: var(--weight-medium); font-variant-numeric: tabular-nums; }
+.cdoc-tabset > .cdoc-tab-panels > * { display: none; }
+.cdoc-tabset:has(> .cdoc-tabs > label:nth-child(1) > input:checked) > .cdoc-tab-panels > :nth-child(1),
+.cdoc-tabset:has(> .cdoc-tabs > label:nth-child(2) > input:checked) > .cdoc-tab-panels > :nth-child(2),
+.cdoc-tabset:has(> .cdoc-tabs > label:nth-child(3) > input:checked) > .cdoc-tab-panels > :nth-child(3),
+.cdoc-tabset:has(> .cdoc-tabs > label:nth-child(4) > input:checked) > .cdoc-tab-panels > :nth-child(4),
+.cdoc-tabset:has(> .cdoc-tabs > label:nth-child(5) > input:checked) > .cdoc-tab-panels > :nth-child(5),
+.cdoc-tabset:has(> .cdoc-tabs > label:nth-child(6) > input:checked) > .cdoc-tab-panels > :nth-child(6),
+.cdoc-tabset:has(> .cdoc-tabs > label:nth-child(7) > input:checked) > .cdoc-tab-panels > :nth-child(7),
+.cdoc-tabset:has(> .cdoc-tabs > label:nth-child(8) > input:checked) > .cdoc-tab-panels > :nth-child(8) { display: block; }

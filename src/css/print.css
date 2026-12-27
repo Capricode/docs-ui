@@ -1,0 +1,16 @@
+/* Print and PDF export: no chrome, no shadows, tables at full height. */
+@media print {
+  @page { margin: 16mm 14mm; }
+  .no-print, .cdoc-no-print, .cdoc-menu, dialog:not([open]), cdoc-combobox .cdoc-cb-list, cdoc-date-range .cdoc-dr-pop { display: none !important; }
+  .cdoc-print-only { display: block !important; }
+  .cdoc { background: #fff; color: #000; font-size: 10.5pt; }
+  .cdoc *, .cdoc *::before, .cdoc *::after { box-shadow: none !important; text-shadow: none !important; }
+  .cdoc-table-wrap { max-height: none !important; overflow: visible !important; }
+  .cdoc-table th { position: static; }
+  .cdoc-table thead { display: table-header-group; }
+  .cdoc-table tr, .cdoc-card, .cdoc-kpi, .cdoc-facts > div, .cdoc-notice { break-inside: avoid; }
+  .cdoc-board { flex-wrap: wrap; overflow: visible; }
+  :where(.cdoc) :is(h1, h2, h3) { break-after: avoid; }
+  :where(.cdoc) a { color: inherit; text-decoration: none; }
+  .cdoc-pill, .cdoc-notice, .cdoc-kpis, .cdoc-tag, .cdoc-avatar { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

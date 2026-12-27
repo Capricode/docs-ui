@@ -1,0 +1,229 @@
+/* The web components' looks (cdoc.js builds their insides in light DOM). */
+
+/* ---- <cdoc-combobox> ---------------------------------------------------- */
+cdoc-combobox { position: relative; display: block; min-width: 0; color: var(--color-text); font-size: var(--cdoc-body); font-weight: var(--weight-regular); line-height: var(--leading-normal); }
+cdoc-combobox:not(:defined) { display: block; min-height: var(--cdoc-control); border: 1px solid var(--color-border-strong); border-radius: var(--radius-sm); background: var(--color-surface); }
+cdoc-combobox:not(:defined) > * { display: none; }
+cdoc-combobox .cdoc-cb-box { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-height: var(--cdoc-control); padding: 3px 30px 3px 4px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-sm); background: var(--color-surface); cursor: text; transition: border-color var(--duration-fast), box-shadow var(--duration-fast); }
+cdoc-combobox:focus-within .cdoc-cb-box { border-color: var(--color-focus); box-shadow: var(--focus-ring); }
+cdoc-combobox[aria-invalid="true"] .cdoc-cb-box { border-color: var(--color-danger); }
+cdoc-combobox[disabled] .cdoc-cb-box { background: var(--color-surface-sunk); color: var(--color-text-muted); cursor: not-allowed; }
+cdoc-combobox .cdoc-cb-input { display: block; flex: 1 1 60px; width: auto; min-width: 60px; min-height: 0; transition: none; height: calc(var(--cdoc-control) - 8px); margin: 0; padding: 0 6px; border: 0; outline: 0; background: none; color: inherit; font: inherit; font-size: var(--text-input); box-shadow: none; }
+cdoc-combobox .cdoc-cb-input::placeholder { color: var(--color-text-faint); opacity: 1; }
+cdoc-combobox .cdoc-cb-input:disabled { cursor: not-allowed; }
+cdoc-combobox .cdoc-cb-box.missing .cdoc-cb-input { color: var(--color-text-muted); text-decoration: line-through; text-decoration-color: var(--color-text-faint); }
+cdoc-combobox .cdoc-cb-toggle { position: absolute; top: 0; right: 0; display: grid; place-items: center; width: 30px; height: var(--cdoc-control); padding: 0; border: 0; background: none; color: var(--color-text-faint); cursor: pointer; }
+cdoc-combobox .cdoc-cb-toggle svg { width: var(--icon-sm); height: var(--icon-sm); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform var(--duration-fast) var(--ease-out); }
+cdoc-combobox.open .cdoc-cb-toggle svg { transform: rotate(180deg); }
+cdoc-combobox .cdoc-cb-chip { display: inline-flex; align-items: center; gap: 2px; max-width: 100%; height: calc(var(--cdoc-control) - 10px); padding: 0 2px 0 8px; border-radius: var(--radius-full); background: var(--color-surface-sunk); box-shadow: inset 0 0 0 1px var(--color-border); color: var(--color-text); font-size: var(--text-sm); font-weight: var(--weight-medium); white-space: nowrap; }
+cdoc-combobox .cdoc-cb-chip .text { overflow: hidden; text-overflow: ellipsis; }
+cdoc-combobox .cdoc-cb-chip > button { display: grid; flex: none; place-items: center; width: 18px; height: 18px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--color-text-faint); cursor: pointer; }
+cdoc-combobox .cdoc-cb-chip > button svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+@media (hover: hover) { cdoc-combobox .cdoc-cb-chip > button:hover { background: var(--color-hover); color: var(--color-text); } }
+cdoc-combobox .cdoc-cb-chip.missing { background: transparent; box-shadow: inset 0 0 0 1px var(--color-border-strong); color: var(--color-text-muted); outline: 1px dashed var(--color-warning); outline-offset: -1px; }
+cdoc-combobox .cdoc-cb-chip.missing .text { text-decoration: line-through; text-decoration-color: var(--color-text-faint); }
+cdoc-combobox .cdoc-cb-chip.missing::before { content: "!"; display: grid; place-items: center; width: 14px; height: 14px; margin-right: 2px; border-radius: 50%; background: var(--color-warning-weak); color: var(--color-warning); font-size: 10px; font-weight: var(--weight-bold); }
+cdoc-combobox .cdoc-cb-chip.pending { color: var(--color-text-muted); }
+cdoc-combobox:not([multiple]) .cdoc-cb-box { flex-wrap: nowrap; padding-left: 4px; }
+
+/* The list: in the top layer (popover) so no scrolling parent clips it. */
+cdoc-combobox .cdoc-cb-list, .cdoc-cb-list[popover] { position: fixed; inset: auto; z-index: 50; box-sizing: border-box; max-height: 320px; margin: 0; padding: 4px; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--color-border-strong); border-radius: var(--radius-lg); background: var(--color-surface); color: var(--color-text); box-shadow: var(--shadow-float); font-family: var(--font-sans); font-size: var(--cdoc-body); line-height: var(--leading-normal); }
+cdoc-combobox .cdoc-cb-list:not([popover]) { position: absolute; top: calc(100% + 4px); left: 0; right: 0; }
+cdoc-combobox .cdoc-cb-list:empty { visibility: hidden; }
+cdoc-combobox .cdoc-cb-list[hidden] { display: none; }
+cdoc-combobox .cdoc-cb-option { display: flex; align-items: center; gap: var(--space-2); min-height: var(--cdoc-control); padding: 4px 10px 4px 6px; border-radius: var(--radius-sm); cursor: pointer; user-select: none; }
+cdoc-combobox .cdoc-cb-option.active { background: var(--color-selection); }
+cdoc-combobox .cdoc-cb-option[aria-disabled="true"] { color: var(--color-text-faint); cursor: default; }
+cdoc-combobox .cdoc-cb-option .check { display: grid; flex: none; place-items: center; width: 16px; height: 16px; color: var(--color-accent-text); }
+cdoc-combobox .cdoc-cb-option .check svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+cdoc-combobox .cdoc-cb-option .label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+cdoc-combobox .cdoc-cb-option[aria-selected="true"] .label { font-weight: var(--weight-medium); }
+cdoc-combobox .cdoc-cb-option .hint { flex: 0 1 auto; min-width: 0; max-width: 55%; overflow: hidden; color: var(--color-text-muted); font-size: var(--text-xs); text-overflow: ellipsis; white-space: nowrap; }
+cdoc-combobox .cdoc-cb-option.active:not(.marked) .hint { color: color-mix(in srgb, var(--color-text-muted) 65%, var(--color-text)); }
+cdoc-combobox .cdoc-cb-option.marked .hint { display: inline-flex; align-items: center; gap: 5px; color: var(--color-warning-text); font-weight: var(--weight-medium); }
+cdoc-combobox .cdoc-cb-option.marked .hint::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+cdoc-combobox .cdoc-cb-option.create { color: var(--color-accent-text); font-weight: var(--weight-medium); }
+cdoc-combobox .cdoc-cb-option.create::before { content: "+"; display: grid; flex: none; place-items: center; width: 16px; font-size: 16px; line-height: 1; }
+cdoc-combobox .cdoc-cb-group { padding: 8px 10px 2px 6px; color: var(--color-text-muted); font-size: var(--text-xs); font-weight: var(--weight-semibold); }
+cdoc-combobox [role="group"] + [role="group"] { margin-top: 2px; border-top: 1px solid var(--color-border); }
+cdoc-combobox .cdoc-cb-status { display: flex; align-items: center; gap: var(--space-1); min-height: var(--cdoc-control); padding: 4px 10px; color: var(--color-text-muted); font-size: var(--text-sm); }
+cdoc-combobox .cdoc-cb-status.loading::before { content: ""; flex: none; width: 12px; height: 12px; margin-right: 4px; border: 1.5px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: cdoc-spin .7s linear infinite; }
+cdoc-combobox .cdoc-cb-status.error { color: var(--color-danger); }
+cdoc-combobox .cdoc-cb-retry { margin: 0; padding: 0; border: 0; background: none; color: var(--color-accent-text); font: inherit; font-weight: var(--weight-semibold); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+@media (max-width: 760px), (pointer: coarse) {
+  cdoc-combobox .cdoc-cb-option { min-height: 44px; }
+  cdoc-combobox .cdoc-cb-chip { height: 32px; padding-left: 10px; font-size: var(--text-md); }
+  cdoc-combobox .cdoc-cb-chip > button { width: 28px; height: 28px; }
+  cdoc-combobox .cdoc-cb-toggle { width: 40px; }
+  cdoc-combobox .cdoc-cb-box { padding-right: 40px; }
+}
+
+/* ---- <cdoc-date-range> -------------------------------------------------- */
+cdoc-date-range { position: relative; display: inline-flex; align-items: center; max-width: 100%; vertical-align: middle; color: var(--color-text); font-size: var(--cdoc-body); line-height: var(--leading-normal); }
+:where(.cdoc-field) > cdoc-date-range { display: flex; }
+cdoc-date-range:not(:defined) { min-height: var(--cdoc-control); min-width: 200px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-sm); }
+cdoc-date-range .cdoc-dr-field { display: inline-flex; flex: 1; align-items: center; gap: var(--space-2); min-width: 0; min-height: var(--cdoc-control); margin: 0; padding: 0 34px 0 10px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-sm); background: var(--color-surface); color: inherit; font: inherit; font-size: var(--text-input); font-variant-numeric: tabular-nums; text-align: left; white-space: nowrap; cursor: pointer; transition: border-color var(--duration-fast), box-shadow var(--duration-fast); }
+cdoc-date-range .cdoc-dr-field .text { overflow: hidden; text-overflow: ellipsis; }
+cdoc-date-range .cdoc-dr-field.empty .text { color: var(--color-text-muted); }
+cdoc-date-range .cdoc-dr-field .cdoc-i { color: var(--color-text-muted); }
+cdoc-date-range .cdoc-dr-field:focus-visible, cdoc-date-range.open .cdoc-dr-field { outline: 0; border-color: var(--color-focus); box-shadow: var(--focus-ring); }
+cdoc-date-range .cdoc-dr-field:disabled { background: var(--color-surface-sunk); color: var(--color-text-muted); cursor: not-allowed; }
+cdoc-date-range[aria-invalid="true"] .cdoc-dr-field { border-color: var(--color-danger); }
+cdoc-date-range .cdoc-dr-clear { position: absolute; right: 3px; top: 50%; display: grid; place-items: center; width: 26px; height: 26px; margin-top: -13px; padding: 0; border: 0; border-radius: var(--radius-xs); background: none; color: var(--color-text-faint); cursor: pointer; }
+@media (hover: hover) { cdoc-date-range .cdoc-dr-clear:hover { background: var(--color-hover); color: var(--color-text); } }
+cdoc-date-range .cdoc-dr-clear .cdoc-i { --cdoc-icon: var(--icon-sm); }
+cdoc-date-range .cdoc-dr-pop { position: fixed; inset: auto; z-index: 50; display: flex; gap: var(--space-3); margin: 0; padding: var(--space-3); border: 1px solid var(--color-border-strong); border-radius: var(--radius-lg); background: var(--color-surface); color: var(--color-text); box-shadow: var(--shadow-float); font-family: var(--font-sans); font-size: var(--cdoc-body); line-height: var(--leading-normal); }
+cdoc-date-range .cdoc-dr-pop:not([popover]) { position: absolute; top: calc(100% + 4px); left: 0; }
+cdoc-date-range .cdoc-dr-pop[hidden] { display: none; }
+cdoc-date-range .presets { display: flex; flex-direction: column; gap: 2px; min-width: 112px; padding-right: var(--space-3); border-right: 1px solid var(--color-border); }
+cdoc-date-range .presets button { min-height: var(--cdoc-control-sm); padding: 0 var(--space-2); border: 0; border-radius: var(--radius-sm); background: none; color: var(--color-text); font: inherit; text-align: left; white-space: nowrap; cursor: pointer; }
+@media (hover: hover) { cdoc-date-range .presets button:hover:not(:disabled) { background: var(--color-hover); } }
+cdoc-date-range .presets button:disabled { color: var(--color-text-faint); cursor: default; }
+cdoc-date-range .cal { display: grid; gap: var(--space-1); }
+cdoc-date-range .cal .head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+cdoc-date-range .cal .month { font-weight: var(--weight-semibold); }
+cdoc-date-range .cal .nav { display: grid; place-items: center; width: var(--cdoc-control-sm); height: var(--cdoc-control-sm); padding: 0; border: 0; border-radius: var(--radius-sm); background: none; color: var(--color-text-muted); cursor: pointer; }
+@media (hover: hover) { cdoc-date-range .cal .nav:hover { background: var(--color-hover); color: var(--color-text); } }
+cdoc-date-range table { border-collapse: separate; border-spacing: 0 2px; font-variant-numeric: tabular-nums; }
+cdoc-date-range th { width: 34px; height: 24px; padding: 0; color: var(--color-text-muted); font-size: var(--text-xs); font-weight: var(--weight-medium); text-align: center; }
+cdoc-date-range td { position: relative; width: 34px; height: 32px; padding: 0; text-align: center; vertical-align: middle; cursor: pointer; user-select: none; outline: 0; }
+cdoc-date-range td::before { content: ""; position: absolute; inset: 1px 1px; z-index: -1; border-radius: var(--radius-sm); }
+cdoc-date-range td { isolation: isolate; }
+@media (hover: hover) { cdoc-date-range td:hover:not([aria-disabled="true"], .start, .end)::before { background: var(--color-hover); } }
+cdoc-date-range td.other { color: var(--color-text-muted); }
+cdoc-date-range td.today { font-weight: var(--weight-bold); }
+cdoc-date-range td.today::after { content: ""; position: absolute; left: 50%; bottom: 4px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: currentColor; }
+cdoc-date-range td[aria-disabled="true"] { color: var(--color-text-faint); opacity: .45; cursor: default; text-decoration: line-through; }
+cdoc-date-range td.in-range { background: var(--color-selection); }
+cdoc-date-range td.start.in-range { border-radius: var(--radius-sm) 0 0 var(--radius-sm); }
+cdoc-date-range td.end.in-range { border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
+cdoc-date-range td:is(.start, .end) { color: var(--color-on-accent); }
+cdoc-date-range td:is(.start, .end)::before { background: var(--color-accent); }
+cdoc-date-range td:focus-visible::before { box-shadow: 0 0 0 2px var(--color-focus); }
+cdoc-date-range td:focus-visible:not(.start, .end)::before { background: var(--color-surface); }
+cdoc-date-range td.in-range:focus-visible:not(.start, .end)::before { background: transparent; }
+cdoc-date-range .status { margin: 0; color: var(--color-text-muted); font-size: var(--text-xs); }
+@media (max-width: 760px) {
+  cdoc-date-range .cdoc-dr-pop[popover] { inset: auto 0 0 0; width: 100%; flex-direction: column-reverse; padding: var(--space-3) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom)); border: 0; border-radius: var(--radius-xl) var(--radius-xl) 0 0; animation: cdoc-sheet-in var(--duration-base) var(--ease-out); }
+  cdoc-date-range .presets { flex-direction: row; flex-wrap: wrap; padding: var(--space-3) 0 0; border-right: 0; border-top: 1px solid var(--color-border); }
+  cdoc-date-range .presets button { flex: 1; min-height: 40px; border: 1px solid var(--color-border-strong); text-align: center; }
+  cdoc-date-range .cal { justify-self: center; width: 100%; max-width: 380px; margin: 0 auto; }
+  cdoc-date-range th, cdoc-date-range td { width: auto; }
+  cdoc-date-range td { height: 44px; }
+  cdoc-date-range table { width: 100%; }
+  cdoc-date-range .cal .nav { width: 44px; height: 44px; }
+}
+@media (pointer: coarse) { cdoc-date-range .cdoc-dr-clear { width: 36px; height: 36px; margin-top: -18px; } }
+
+/* ---- <cdoc-text> -------------------------------------------------------- */
+cdoc-text { position: relative; display: block; padding-left: 2.6rem; color: var(--color-text); font-size: var(--text-md); line-height: var(--leading-relaxed); --cdoc-indent-step: 1.6rem; }
+cdoc-text[data-readonly] { padding-left: 0; }
+cdoc-text.compact { font-size: var(--cdoc-body); }
+cdoc-text .cdoc-text-blocks { position: relative; }
+cdoc-text .cdoc-text-tail { min-height: 1.6rem; cursor: text; }
+cdoc-text .cdoc-text-empty { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); }
+cdoc-text .cdoc-blk { position: relative; display: flex; align-items: flex-start; gap: .35rem; margin: 1px 0; padding-left: calc(var(--indent, 0) * var(--cdoc-indent-step)); }
+cdoc-text .cdoc-blk-content { flex: 1; min-width: 0; min-height: 1.6em; padding: 2px; outline: none; white-space: pre-wrap; overflow-wrap: anywhere; caret-color: var(--color-accent); }
+cdoc-text .cdoc-blk-content::selection, cdoc-text .cdoc-blk-content ::selection { background: var(--color-selection); }
+cdoc-text .cdoc-blk-content:empty::before { content: attr(data-placeholder); color: var(--color-text-faint); pointer-events: none; }
+cdoc-text .cdoc-blk[data-type="p"]:not(:focus-within) .cdoc-blk-content:empty::before { content: ""; }
+cdoc-text .cdoc-text-blocks.lonely .cdoc-blk[data-type="p"] .cdoc-blk-content:empty::before { content: attr(data-placeholder); }
+cdoc-text[data-readonly] .cdoc-blk-content:empty::before { content: "" !important; }
+cdoc-text .cdoc-blk[data-type="h1"] { margin-top: 1.1rem; }
+cdoc-text .cdoc-blk[data-type="h1"] .cdoc-blk-content { font-size: 1.5rem; font-weight: var(--weight-bold); line-height: 1.25; letter-spacing: -.015em; }
+cdoc-text .cdoc-blk[data-type="h2"] { margin-top: .9rem; }
+cdoc-text .cdoc-blk[data-type="h2"] .cdoc-blk-content { font-size: 1.25rem; font-weight: var(--weight-bold); line-height: 1.3; letter-spacing: -.01em; }
+cdoc-text .cdoc-blk[data-type="h3"] { margin-top: .6rem; }
+cdoc-text .cdoc-blk[data-type="h3"] .cdoc-blk-content { font-size: 1.08rem; font-weight: var(--weight-bold); line-height: 1.35; }
+cdoc-text .cdoc-text-blocks > .cdoc-blk:first-child { margin-top: 0; }
+cdoc-text .cdoc-blk-marker { display: flex; flex: none; justify-content: center; width: 1.5rem; padding-top: 2px; color: var(--color-text); line-height: var(--leading-relaxed); user-select: none; }
+cdoc-text .cdoc-blk[data-type="bullet"] .cdoc-blk-marker::before { content: "•"; font-size: 1.3em; line-height: 1.25; }
+cdoc-text .cdoc-blk[data-type="bullet"][data-depth="1"] .cdoc-blk-marker::before { content: "◦"; }
+cdoc-text .cdoc-blk[data-type="bullet"][data-depth="2"] .cdoc-blk-marker::before { content: "▪"; font-size: 1em; line-height: 1.6; }
+cdoc-text .cdoc-blk[data-type="numbered"] .cdoc-blk-marker { width: auto; min-width: 1.5rem; font-variant-numeric: tabular-nums; }
+cdoc-text .cdoc-blk[data-type="numbered"] .cdoc-blk-marker::before { content: attr(data-n) "."; }
+cdoc-text .cdoc-blk[data-type="todo"] .cdoc-blk-marker { align-self: flex-start; align-items: center; height: calc(1.6em + 4px); padding-top: 0; }
+cdoc-text .cdoc-blk[data-type="todo"] .cdoc-blk-marker input { width: 16px; height: 16px; min-height: 0; margin: 0; padding: 0; accent-color: var(--color-accent); cursor: pointer; }
+cdoc-text .cdoc-blk.checked .cdoc-blk-content { color: var(--color-text-muted); text-decoration: line-through; text-decoration-color: var(--color-text-faint); }
+cdoc-text .cdoc-blk[data-type="quote"] .cdoc-blk-content { padding-left: .9rem; border-left: 3px solid var(--color-text); }
+cdoc-text .cdoc-blk[data-type="callout"] { margin: 4px 0; padding: .5rem .7rem .5rem .55rem; border-radius: var(--radius-sm); background: var(--color-surface-sunk); }
+cdoc-text .cdoc-blk[data-type="callout"] .cdoc-blk-marker { width: 1.6rem; }
+cdoc-text .cdoc-blk[data-type="callout"] .cdoc-blk-marker::before { content: "💡"; }
+cdoc-text .cdoc-blk[data-type="code"] .cdoc-blk-content { padding: .7rem .9rem; border-radius: var(--radius-sm); background: var(--color-surface-sunk); font: 13px/1.55 var(--font-mono); white-space: pre; overflow-x: auto; tab-size: 2; }
+cdoc-text .cdoc-blk[data-type="divider"] .cdoc-blk-content { min-height: 0; padding: .6rem 0; cursor: default; }
+cdoc-text .cdoc-blk[data-type="divider"] .cdoc-blk-content::after { content: ""; display: block; border-top: 1px solid var(--color-border); }
+cdoc-text .cdoc-blk[data-type="image"] .cdoc-blk-content { padding: .3rem 0; }
+cdoc-text .cdoc-blk[data-type="image"] img { display: block; max-width: 100%; border-radius: var(--radius-xs); }
+cdoc-text .cdoc-blk .missing { padding: 1.2rem; border-radius: var(--radius-sm); background: var(--color-surface-sunk); color: var(--color-text-muted); font-size: var(--text-sm); text-align: center; }
+cdoc-text .cdoc-blk-content a { color: inherit; text-decoration: underline; text-decoration-color: var(--color-text-faint); text-underline-offset: 2px; cursor: pointer; }
+@media (hover: hover) { cdoc-text .cdoc-blk-content a:hover { text-decoration-color: var(--color-accent); } }
+cdoc-text .cdoc-blk-content code { padding: .12em .32em; border-radius: var(--radius-xs); background: var(--color-surface-sunk); color: var(--color-accent-text); font: .86em var(--font-mono); }
+cdoc-text .cdoc-blk[data-type="code"] .cdoc-blk-content code { padding: 0; background: none; color: inherit; font-size: inherit; }
+cdoc-text .cdoc-blk-content mark { border-radius: 2px; background: var(--color-highlight); color: inherit; }
+cdoc-text .cdoc-blk-content b { font-weight: var(--weight-bold); }
+/* Gutter: add a block, drag it, or open its menu. */
+cdoc-text .cdoc-blk-gutter { position: absolute; top: 2px; left: calc(var(--indent, 0) * var(--cdoc-indent-step) - 2.6rem); display: flex; opacity: 0; transition: opacity var(--duration-fast); }
+cdoc-text .cdoc-blk[data-type="h1"] .cdoc-blk-gutter { top: .3rem; }
+cdoc-text .cdoc-blk[data-type="h2"] .cdoc-blk-gutter { top: .2rem; }
+cdoc-text .cdoc-blk[data-type="h3"] .cdoc-blk-gutter { top: .1rem; }
+cdoc-text .cdoc-blk[data-type="callout"] .cdoc-blk-gutter { top: .5rem; left: calc(var(--indent, 0) * var(--cdoc-indent-step) - 2.6rem - .55rem); }
+cdoc-text .cdoc-blk:hover .cdoc-blk-gutter, cdoc-text .cdoc-blk-gutter:focus-within { opacity: 1; }
+cdoc-text .cdoc-blk-gutter button { display: grid; place-items: center; width: 1.3rem; height: 1.5rem; min-height: 0; padding: 0; border: 0; border-radius: var(--radius-xs); background: none; color: var(--color-text-faint); font-size: 16px; line-height: 1; cursor: pointer; }
+@media (hover: hover) { cdoc-text .cdoc-blk-gutter button:hover { background: var(--color-hover); color: var(--color-text-muted); } }
+cdoc-text .cdoc-blk-gutter .handle { cursor: grab; font-size: 12px; letter-spacing: -2px; }
+cdoc-text .cdoc-blk.dragging { opacity: .35; }
+cdoc-text .cdoc-blk-drop { position: absolute; left: 0; right: 0; height: 3px; border-radius: 2px; background: var(--color-accent); opacity: .6; pointer-events: none; }
+/* Menus and the bubble: one each per page, shared by every text on it. */
+.cdoc-text-menu { position: fixed; z-index: 60; min-width: 15rem; max-width: calc(100vw - 16px); max-height: 20rem; padding: 5px; overflow-y: auto; border: 1px solid var(--color-border-strong); border-radius: var(--radius-lg); background: var(--color-surface); color: var(--color-text); box-shadow: var(--shadow-float); font-family: var(--font-sans); font-size: var(--cdoc-body); line-height: var(--leading-normal); }
+.cdoc-text-menu[hidden], .cdoc-text-bubble[hidden], .cdoc-text-writebar[hidden] { display: none; }
+.cdoc-text-menu .section { padding: 6px 8px 2px; color: var(--color-text-muted); font-size: var(--text-xs); font-weight: var(--weight-semibold); }
+.cdoc-text-menu .item { display: flex; align-items: center; gap: .6rem; width: 100%; min-height: var(--cdoc-control); margin: 0; padding: 4px 8px; border: 0; border-radius: var(--radius-sm); background: none; color: inherit; font: inherit; font-weight: var(--weight-regular); text-align: left; cursor: pointer; }
+.cdoc-text-menu .item.active, .cdoc-text-menu .item:focus-visible { outline: 0; background: var(--color-selection); }
+@media (hover: hover) { .cdoc-text-menu .item:hover { background: var(--color-selection); } }
+.cdoc-text-menu .icon { display: grid; flex: none; place-items: center; width: 1.9rem; height: 1.9rem; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface); font-size: var(--text-sm); font-weight: var(--weight-semibold); }
+.cdoc-text-menu .label { display: block; }
+.cdoc-text-menu .hint { display: block; color: var(--color-text-muted); font-size: var(--text-xs); }
+.cdoc-text-menu .danger { color: var(--color-danger); }
+.cdoc-text-menu .empty { padding: 6px 8px; color: var(--color-text-muted); }
+.cdoc-text-menu hr { margin: 4px -5px; border: 0; border-top: 1px solid var(--color-border); }
+.cdoc-text-bubble { position: fixed; z-index: 61; display: flex; gap: 1px; padding: 3px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-text); box-shadow: var(--shadow-float); font-family: var(--font-sans); }
+.cdoc-text-bubble button { min-width: 2rem; height: 1.9rem; min-height: 0; padding: 0 .45rem; border: 0; border-radius: var(--radius-sm); background: none; color: inherit; font: inherit; font-size: var(--text-sm); font-weight: var(--weight-regular); cursor: pointer; }
+@media (hover: hover) { .cdoc-text-bubble button:hover { background: var(--color-hover); } }
+.cdoc-text-bubble button.on { background: var(--color-selection); color: var(--color-accent-text); }
+.cdoc-text-bubble code { font-size: var(--text-xs); }
+.cdoc-text-bubble .sep { width: 1px; margin: 4px 2px; background: var(--color-border); }
+.cdoc-text-bubble .comment { display: inline-flex; align-items: center; gap: .3rem; }
+.cdoc-text-bubble .comment svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linejoin: round; }
+.cdoc-text-bubble.read .fmt, .cdoc-text-bubble.read .sep, .cdoc-text-bubble.no-comment .comment, .cdoc-text-bubble.no-comment .sep { display: none; }
+/* Write mode (touch): the formatting at the top, a checkmark to finish. */
+.cdoc-text-writebar { position: fixed; z-index: 62; top: var(--lm-viewport-top, 0px); left: 0; right: 0; font-family: var(--font-sans); }
+.cdoc-text-writebar .wb-panel { display: flex; align-items: center; gap: 4px; padding: 3px 8px 3px 4px; border-bottom: 1px solid var(--color-border-strong); background: var(--color-surface); }
+.cdoc-text-writebar .wb-tools { display: flex; flex: 1; align-items: center; gap: 2px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.cdoc-text-writebar .wb-tools::-webkit-scrollbar { display: none; }
+.cdoc-text-writebar button { display: grid; flex: none; place-items: center; width: 44px; height: 44px; min-height: 0; padding: 0; border: 0; border-radius: var(--radius-sm); background: none; color: var(--color-text-muted); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.cdoc-text-writebar button:active { background: var(--color-hover); color: var(--color-text); }
+.cdoc-text-writebar button.on { background: var(--color-selection); color: var(--color-accent-text); }
+.cdoc-text-writebar button:disabled { opacity: .5; }
+.cdoc-text-writebar .i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.cdoc-text-writebar .sep { flex: none; width: 1px; height: 24px; margin: 0 4px; background: var(--color-border); }
+.cdoc-text-writebar .wb-done { background: var(--color-accent); color: var(--color-on-accent); }
+.cdoc-text-writebar .wb-done .i { stroke-width: 2.2; }
+.cdoc-text-writebar .wb-done:active { background: var(--color-accent-hover); color: var(--color-on-accent); }
+.cdoc-text-writebar.plain .fmt, .cdoc-text-writebar.plain .fmt-sep { display: none; }
+.cdoc-text-writebar .wb-tools.more-l { -webkit-mask-image: linear-gradient(to right, transparent, #000 28px); mask-image: linear-gradient(to right, transparent, #000 28px); }
+.cdoc-text-writebar .wb-tools.more-r { -webkit-mask-image: linear-gradient(to left, transparent, #000 28px); mask-image: linear-gradient(to left, transparent, #000 28px); }
+.cdoc-text-writebar .wb-tools.more-l.more-r { -webkit-mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent); }
+body.cdoc-text-writing { padding-top: 51px; }
+/* Touch: no hover, so the focused block shows its gutter (the handle only). */
+@media (hover: none) {
+  cdoc-text { padding-left: 1.9rem; }
+  cdoc-text .cdoc-blk-gutter .add { display: none; }
+  cdoc-text .cdoc-blk:hover .cdoc-blk-gutter { opacity: 0; }
+  cdoc-text .cdoc-blk:focus-within .cdoc-blk-gutter, cdoc-text .cdoc-blk-gutter:focus-within { opacity: 1; }
+  cdoc-text .cdoc-blk-gutter { left: calc(var(--indent, 0) * var(--cdoc-indent-step) - 1.9rem); }
+  cdoc-text .cdoc-blk-gutter button { width: 1.75rem; height: 1.75rem; }
+}
+@media print {
+  cdoc-text { padding-left: 0; }
+  cdoc-text .cdoc-blk-gutter, cdoc-text .cdoc-text-tail, .cdoc-text-menu, .cdoc-text-bubble, .cdoc-text-writebar { display: none !important; }
+}

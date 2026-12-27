@@ -1,0 +1,116 @@
+/* Base: element styles, opt-in with <body class="cdoc"> (or any container
+   with the class). Everything here has the specificity of one class or less
+   (:where), so a page's own rules win without a fight. */
+
+.cdoc {
+  margin: 0;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: var(--cdoc-body);
+  font-weight: var(--weight-regular);
+  line-height: var(--leading-normal);
+  font-synthesis-weight: none;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  caret-color: var(--color-accent);
+  accent-color: var(--color-accent);
+  -webkit-tap-highlight-color: transparent;
+}
+/* A whole page never scrolls sideways: wide parts scroll inside themselves. */
+html:has(> body.cdoc), body.cdoc { overflow-x: clip; }
+body.cdoc { min-height: 100dvh; padding-bottom: env(safe-area-inset-bottom); }
+
+:where(.cdoc, .cdoc *, .cdoc ::before, .cdoc ::after) { box-sizing: border-box; }
+:where(.cdoc) ::selection { background: var(--color-selection); color: inherit; }
+:where(.cdoc) :focus-visible { outline: 2px solid var(--color-focus); outline-offset: 1px; }
+
+:where(.cdoc) :where(h1, h2, h3, h4, h5, h6) { margin: 0 0 var(--space-2); font-weight: var(--weight-bold); line-height: var(--leading-tight); text-wrap: balance; }
+:where(.cdoc) h1 { font-size: var(--text-3xl); letter-spacing: -0.02em; }
+:where(.cdoc) h2 { font-size: var(--text-xl); letter-spacing: -0.01em; margin-top: var(--space-6); }
+:where(.cdoc) h3 { font-size: var(--text-md); letter-spacing: -0.005em; margin-top: var(--space-4); }
+:where(.cdoc) :where(h4, h5, h6) { font-size: var(--cdoc-body); font-weight: var(--weight-semibold); margin-top: var(--space-4); }
+:where(.cdoc) :where(h1, h2, h3, h4, h5, h6):first-child { margin-top: 0; }
+:where(.cdoc) :where(p, ul, ol, dl, blockquote, pre, figure) { margin: 0 0 var(--space-3); }
+:where(.cdoc) :where(ul, ol) { padding-left: 1.4em; }
+:where(.cdoc) li + li { margin-top: var(--space-1); }
+:where(.cdoc) a { color: var(--color-accent-text); text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+@media (hover: hover) { :where(.cdoc) a:hover { text-decoration-color: currentColor; } }
+:where(.cdoc) :where(strong, b) { font-weight: var(--weight-semibold); }
+:where(.cdoc) small { font-size: var(--text-xs); }
+:where(.cdoc) :where(code, kbd, samp, pre) { font-family: var(--font-mono); font-size: 0.9em; }
+:where(.cdoc) :where(code, kbd) { padding: 0.1em 0.35em; border-radius: var(--radius-xs); background: var(--color-surface-sunk); }
+:where(.cdoc) kbd { border: 1px solid var(--color-border-strong); border-bottom-width: 2px; font-size: var(--text-xs); }
+:where(.cdoc) pre { padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--color-surface-sunk); overflow-x: auto; line-height: var(--leading-relaxed); }
+:where(.cdoc) pre code { padding: 0; background: none; }
+:where(.cdoc) blockquote { padding-left: var(--space-3); border-left: 3px solid var(--color-border-strong); color: var(--color-text-muted); }
+:where(.cdoc) hr { border: 0; border-top: 1px solid var(--color-border); margin: var(--space-6) 0; }
+:where(.cdoc) mark { background: var(--color-highlight); color: inherit; border-radius: 2px; padding: 0 0.1em; }
+:where(.cdoc) :where(img, svg, video, canvas) { max-width: 100%; }
+:where(.cdoc) :where(img, video) { height: auto; }
+:where(.cdoc) :where(button, input, select, textarea) { font: inherit; color: inherit; letter-spacing: inherit; }
+:where(.cdoc) button { cursor: pointer; }
+:where(.cdoc) :where(button, [role="button"]):disabled { cursor: default; }
+:where(.cdoc) [hidden] { display: none !important; }
+
+/* Text fields: .cdoc-input anywhere, any field in .cdoc-field, and bare
+   fields inside .cdoc. Zero specificity, so a component or a page restyles
+   them with any selector. */
+:where(.cdoc-input, .cdoc-field, .cdoc) :where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="submit"], [type="button"], [type="reset"], [type="image"], [type="hidden"]), select, textarea),
+:where(input, select, textarea).cdoc-input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: var(--cdoc-control);
+  margin: 0;
+  padding: 5px 10px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-input);
+  font-weight: var(--weight-regular);
+  line-height: var(--leading-normal);
+  transition: border-color var(--duration-fast), box-shadow var(--duration-fast);
+}
+:where(.cdoc-input, .cdoc-field, .cdoc) :where(input, textarea)::placeholder,
+:where(input, textarea).cdoc-input::placeholder { color: var(--color-text-faint); opacity: 1; }
+:where(.cdoc-input, .cdoc-field, .cdoc) textarea, textarea.cdoc-input { min-height: 88px; padding-block: 7px; resize: vertical; line-height: var(--leading-normal); field-sizing: content; max-height: 60vh; }
+:where(.cdoc-input, .cdoc-field, .cdoc) :where(input, select, textarea):focus-visible,
+:where(input, select, textarea).cdoc-input:focus-visible { outline: none; border-color: var(--color-focus); box-shadow: var(--focus-ring); }
+:where(.cdoc-input, .cdoc-field, .cdoc) :where(input, select, textarea):disabled,
+:where(input, select, textarea).cdoc-input:disabled { background: var(--color-surface-sunk); color: var(--color-text-muted); cursor: not-allowed; opacity: 1; }
+:where(.cdoc-input, .cdoc-field, .cdoc) :where(input, select, textarea)[aria-invalid="true"],
+:where(.cdoc-input, .cdoc-field, .cdoc) :where(input, select, textarea):user-invalid,
+:where(input, select, textarea).cdoc-input:is([aria-invalid="true"], :user-invalid) { border-color: var(--color-danger); }
+:where(.cdoc-input, .cdoc-field, .cdoc) :where(input, select, textarea):is([aria-invalid="true"], :user-invalid):focus-visible,
+:where(input, select, textarea).cdoc-input:is([aria-invalid="true"], :user-invalid):focus-visible { box-shadow: 0 0 0 3px var(--color-danger-weak); }
+:where(.cdoc-input, .cdoc-field, .cdoc) select:not([multiple], [size]), select.cdoc-input:not([multiple], [size]) { height: var(--cdoc-control); padding-block: 0; padding-right: 28px; cursor: pointer; }
+:where(.cdoc-input, .cdoc-field, .cdoc) input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; }
+/* Dates and times: Safari on iPhone gives them a wide minimum size, centred
+   text and a height of their own. Keep them to their box like any input. */
+:where(.cdoc-input, .cdoc-field, .cdoc) input:is([type="date"], [type="time"], [type="datetime-local"], [type="month"]),
+input.cdoc-input:is([type="date"], [type="time"], [type="datetime-local"], [type="month"]) { -webkit-appearance: none; appearance: none; height: var(--cdoc-control); padding-block: 0; line-height: calc(var(--cdoc-control) - 2px); text-align: left; font-variant-numeric: tabular-nums; }
+:where(.cdoc-input, .cdoc-field, .cdoc) input::-webkit-date-and-time-value, input.cdoc-input::-webkit-date-and-time-value { text-align: left; margin: 0; line-height: inherit; }
+:where(.cdoc-input, .cdoc-field, .cdoc) input::-webkit-datetime-edit, input.cdoc-input::-webkit-datetime-edit { padding: 0; line-height: inherit; }
+:where(.cdoc-input, .cdoc-field, .cdoc) input::-webkit-calendar-picker-indicator { opacity: .6; cursor: pointer; }
+:where(.cdoc-field) > input:is([type="date"], [type="time"]) { max-width: 12rem; }
+
+/* Native checkboxes, radios and ranges take the accent everywhere in the package. */
+:where(.cdoc, .cdoc-check, .cdoc-field, .cdoc-table) input:is([type="checkbox"], [type="radio"], [type="range"]) { accent-color: var(--color-accent); }
+
+/* The Sixteen Pixel Floor (DESIGN.md): text fields never below 16px on phones
+   and touch screens, so iOS never zooms in. */
+@media (max-width: 760px), (pointer: coarse) {
+  :where(.cdoc-input, .cdoc-field, .cdoc) :where(input, select, textarea), :where(input, select, textarea).cdoc-input { font-size: max(16px, var(--text-input)); }
+}
+
+/* Icons from the sprite: <svg class="cdoc-i" data-icon="plus"></svg> (cdoc.js
+   fills it in) or <svg class="cdoc-i"><use href="…/icons.svg#plus"/></svg>
+   where the page and the sprite share an origin. */
+.cdoc-i { width: var(--cdoc-icon, var(--icon-md)); height: var(--cdoc-icon, var(--icon-md)); flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; vertical-align: -0.2em; }
+.cdoc-i.sm { --cdoc-icon: var(--icon-sm); }
+.cdoc-i.lg { --cdoc-icon: var(--icon-lg); }

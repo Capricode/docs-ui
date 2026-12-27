@@ -1,0 +1,19 @@
+/* cdoc.css: styles for Capricode Docs doc pages. MIT licence.
+   Everything sits in cascade layers under "cdoc", so a page's own (unlayered)
+   rules always win, whatever their selector. Tokens are the app's
+   (web/tokens.css) plus the package's own; light and dark follow the system
+   or <html data-theme="light|dark">. */
+@layer cdoc.tokens, cdoc.base, cdoc.components, cdoc.utilities;
+@import "fonts.css";
+@import "tokens.css" layer(cdoc.tokens);
+@import "tokens-cdoc.css" layer(cdoc.tokens);
+@import "base.css" layer(cdoc.base);
+@import "controls.css" layer(cdoc.components);
+@import "data.css" layer(cdoc.components);
+@import "layout.css" layer(cdoc.components);
+@import "overlays.css" layer(cdoc.components);
+@import "components.css" layer(cdoc.components);
+@import "feedback.css" layer(cdoc.components);
+@import "utilities.css" layer(cdoc.utilities);
+@import "print.css" layer(cdoc.utilities);
+@import "reduced-motion.css" layer(cdoc.utilities);

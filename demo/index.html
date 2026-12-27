@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>cdoc 1.0.0: every part</title>
+  <link rel="stylesheet" href="/ui/1.0.0/cdoc.css">
+  <script type="module" src="/ui/1.0.0/cdoc.js"></script>
+  <style>
+    /* Demo page only. */
+    .demo-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+    .demo-swatch { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--color-text-muted); }
+    .demo-swatch i { width: 28px; height: 28px; border-radius: 6px; box-shadow: inset 0 0 0 1px var(--color-border); flex: none; }
+    .demo-icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 4px; }
+    .demo-icons figure { display: grid; justify-items: center; gap: 4px; margin: 0; padding: 10px 4px; border-radius: 6px; color: var(--color-text-muted); font-size: 11px; }
+    .demo-icons figure .cdoc-i { --cdoc-icon: 20px; color: var(--color-text); }
+    .demo-out { font: 12px/1.5 var(--font-mono); color: var(--color-text-muted); white-space: pre-wrap; margin: 0; min-height: 1.5em; padding: 0; background: none; }
+    .demo-nav { position: sticky; top: 0; z-index: 5; background: var(--color-surface); border-bottom: 1px solid var(--color-border); }
+    .demo-nav .cdoc-tabs { margin: 0; border: 0; max-width: 1120px; margin-inline: auto; padding: 0 16px; }
+    section[id] { scroll-margin-top: 56px; }
+  </style>
+</head>
+<body class="cdoc">
+  <nav class="demo-nav no-print" aria-label="Parts">
+    <div class="cdoc-tabs">
+      <a href="#controls" aria-current="true">Controls</a>
+      <a href="#data">Data</a>
+      <a href="#layout">Layout</a>
+      <a href="#overlays">Overlays</a>
+      <a href="#feedback">Feedback</a>
+      <a href="#components">Components</a>
+      <a href="#icons">Icons</a>
+    </div>
+  </nav>
+
+  <main class="cdoc-page">
+    <header class="cdoc-head">
+      <div>
+        <h1>cdoc 1.0.0</h1>
+        <p>Styles and components for Capricode Docs doc pages: every part on one page.</p>
+      </div>
+      <div class="cdoc-seg" role="radiogroup" aria-label="Theme" id="theme">
+        <label><input type="radio" name="theme" value="" checked><span>System</span></label>
+        <label><input type="radio" name="theme" value="light"><span>Light</span></label>
+        <label><input type="radio" name="theme" value="dark"><span>Dark</span></label>
+      </div>
+    </header>
+
+    <!-- ================================================================ controls -->
+    <section class="cdoc-section" id="controls">
+      <h2>Buttons</h2>
+      <div class="cdoc-btns">
+        <button class="cdoc-btn primary"><svg class="cdoc-i" data-icon="plus"></svg>New quote</button>
+        <button class="cdoc-btn">Duplicate</button>
+        <button class="cdoc-btn danger">Delete</button>
+        <button class="cdoc-btn ghost">Cancel</button>
+        <button class="cdoc-btn link">Show all</button>
+        <button class="cdoc-btn sm">Small</button>
+        <button class="cdoc-btn primary sm">Small primary</button>
+        <button class="cdoc-btn icon" aria-label="More"><svg class="cdoc-i" data-icon="more"></svg></button>
+        <button class="cdoc-btn" aria-busy="true">Saving</button>
+        <button class="cdoc-btn" disabled>Disabled</button>
+        <button class="cdoc-btn">Filter <span class="count">12</span></button>
+        <button class="cdoc-btn danger primary">Delete for good</button>
+      </div>
+
+      <h2>Fields</h2>
+      <form class="cdoc-form cols" id="fields-form" onsubmit="return false">
+        <label class="cdoc-field"><span>Project name</span><input name="title" value="Hockey Cup final" required></label>
+        <label class="cdoc-field"><span>Client <span class="optional">(optional)</span></span><input name="client" placeholder="Company or person"></label>
+        <label class="cdoc-field"><span>Type</span><select name="type"><option>Live</option><option>Film</option><option>GFX / tracking</option></select></label>
+        <div class="cdoc-field"><label for="budget">Budget</label><div class="cdoc-affix"><span>CHF</span><input id="budget" type="number" inputmode="decimal" value="12500"></div><span class="cdoc-hint">Without VAT.</span></div>
+        <label class="cdoc-field"><span>Start</span><input type="date" value="2027-01-12"></label>
+        <label class="cdoc-field"><span>Email</span><input type="email" value="not an email" aria-invalid="true" aria-describedby="email-err"><span class="cdoc-error" id="email-err">That isn't an email address.</span></label>
+        <label class="cdoc-field wide"><span>Notes</span><textarea placeholder="Anything the crew should know"></textarea></label>
+        <label class="cdoc-field"><span>Locked</span><input value="Q-2026-014" disabled></label>
+        <label class="cdoc-field"><span>Search</span><input type="search" placeholder="Search people"></label>
+      </form>
+
+      <h2>Checkboxes, radios, switches</h2>
+      <div class="cdoc-cols">
+        <div class="cdoc-checks">
+          <label class="cdoc-check"><input type="checkbox" checked> Send the quote by email</label>
+          <label class="cdoc-check"><input type="checkbox"> Include VAT</label>
+          <label class="cdoc-check"><input type="checkbox" disabled> Signed (locked)</label>
+        </div>
+        <div class="cdoc-checks" role="radiogroup" aria-label="Billing">
+          <label class="cdoc-check"><input type="radio" name="bill" checked> Bill per day</label>
+          <label class="cdoc-check"><input type="radio" name="bill"> Flat fee<span class="cdoc-hint">One amount for the whole project</span></label>
+        </div>
+        <div class="cdoc-stack tight">
+          <label class="cdoc-switch-row"><span>Restricted<small>Only people added here can open it</small></span><input type="checkbox" role="switch" class="cdoc-switch" checked></label>
+          <label class="cdoc-switch-row"><span>Notify the crew</span><input type="checkbox" role="switch" class="cdoc-switch"></label>
+        </div>
+      </div>
+
+      <h2>Segmented control and tabs</h2>
+      <div class="cdoc-stack">
+        <div class="cdoc-inline">
+          <div class="cdoc-seg" role="radiogroup" aria-label="View">
+            <label><input type="radio" name="view" checked><span><svg class="cdoc-i" data-icon="list"></svg>List</span></label>
+            <label><input type="radio" name="view"><span><svg class="cdoc-i" data-icon="grid"></svg>Board</span></label>
+            <label><input type="radio" name="view"><span>Calendar</span></label>
+          </div>
+          <div class="cdoc-seg sm">
+            <button aria-pressed="true">Day</button><button aria-pressed="false">Week</button><button aria-pressed="false">Month</button>
+          </div>
+        </div>
+        <nav class="cdoc-tabs" aria-label="Project">
+          <a href="#controls" aria-current="page">Overview</a>
+          <a href="#controls">Crew <span class="count">8</span></a>
+          <a href="#controls">Equipment <span class="count">42</span></a>
+          <a href="#controls">Quotes</a>
+        </nav>
+        <div class="cdoc-tabset">
+          <div class="cdoc-tabs" role="radiogroup" aria-label="Notes">
+            <label><input type="radio" name="tab" checked>Meeting</label>
+            <label><input type="radio" name="tab">Debrief</label>
+            <label><input type="radio" name="tab">Conditions</label>
+          </div>
+          <div class="cdoc-tab-panels">
+            <p>Radio tabs need no script: the checked tab shows its panel.</p>
+            <p>The debrief: two cameras short on day two.</p>
+            <p>Payment within 30 days.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ data -->
+    <section class="cdoc-section" id="data">
+      <h2>Table</h2>
+      <div class="cdoc-table-wrap" tabindex="0" role="region" aria-label="Equipment" style="--cdoc-table-height: 280px">
+        <table class="cdoc-table hover">
+          <thead><tr><th>Item</th><th>Category</th><th>Status</th><th class="num">Qty</th><th class="num">Price</th><th class="num">Total</th></tr></thead>
+          <tbody>
+            <tr><td>Sony FX6</td><td class="muted">Camera</td><td><span class="cdoc-pill ok">Packed</span></td><td class="num">4</td><td class="num">380.00</td><td class="num">1,520.00</td></tr>
+            <tr aria-selected="true"><td>Canon CN-E 30–105</td><td class="muted">Lens</td><td><span class="cdoc-pill">Not packed</span></td><td class="num">2</td><td class="num">210.00</td><td class="num">420.00</td></tr>
+            <tr><td>Blackmagic ATEM 4 M/E</td><td class="muted">Switcher</td><td><span class="cdoc-pill warn">Rigging</span></td><td class="num">1</td><td class="num">950.00</td><td class="num">950.00</td></tr>
+            <tr class="sub"><td colspan="6">Audio</td></tr>
+            <tr><td>Shure ULXD4Q</td><td class="muted">Wireless</td><td><span class="cdoc-pill bad">Conflict</span></td><td class="num">2</td><td class="num">160.00</td><td class="num">320.00</td></tr>
+            <tr><td>Sennheiser MKH 416</td><td class="muted">Microphone</td><td><span class="cdoc-pill info">Requested</span></td><td class="num">6</td><td class="num">35.00</td><td class="num">210.00</td></tr>
+            <tr><td>Riedel Bolero beltpack</td><td class="muted">Intercom</td><td><span class="cdoc-pill ok">Packed</span></td><td class="num">10</td><td class="num">45.00</td><td class="num">450.00</td></tr>
+            <tr><td>LED panel 1×1</td><td class="muted">Light</td><td><span class="cdoc-pill outline">Lead</span></td><td class="num">8</td><td class="num">40.00</td><td class="num">320.00</td></tr>
+          </tbody>
+          <tfoot><tr><td colspan="5">Total</td><td class="num">CHF 4,190.00</td></tr></tfoot>
+        </table>
+      </div>
+
+      <h2>Pills, chips, tags, avatars</h2>
+      <div class="cdoc-stack">
+        <div class="cdoc-inline">
+          <span class="cdoc-pill">Draft</span><span class="cdoc-pill info">Sent</span><span class="cdoc-pill ok">Accepted</span>
+          <span class="cdoc-pill warn">In progress</span><span class="cdoc-pill bad">Overdue</span><span class="cdoc-pill outline">Initial contact</span><span class="cdoc-pill plain">Plain</span>
+        </div>
+        <div class="cdoc-chips">
+          <button class="cdoc-chip" aria-pressed="true">Confirmed</button>
+          <button class="cdoc-chip" aria-pressed="false">Offer</button>
+          <button class="cdoc-chip" aria-pressed="false">This month</button>
+          <span class="cdoc-chip"><span class="cdoc-avatar sm" style="--cdoc-avatar-color: #0f766e">AM</span>Anna Meier<button aria-label="Remove Anna Meier"><svg class="cdoc-i sm" data-icon="x"></svg></button></span>
+        </div>
+        <div class="cdoc-inline">
+          <span class="cdoc-tag">Live</span><span class="cdoc-tag">Film</span><span class="cdoc-tag mono">Q-2026-014</span>
+          <span class="cdoc-avatar">LG</span>
+          <span class="cdoc-avatar" style="--cdoc-avatar-color: #9333ea">NB</span>
+          <span class="cdoc-avatar lg" style="--cdoc-avatar-color: #c2410c">TK</span>
+          <span class="cdoc-avatars"><span class="cdoc-avatar sm" style="--cdoc-avatar-color: #0f766e">AM</span><span class="cdoc-avatar sm" style="--cdoc-avatar-color: #1d4ed8">LS</span><span class="cdoc-avatar sm">RB</span><span class="more">+3</span></span>
+        </div>
+      </div>
+
+      <h2>KPI tiles</h2>
+      <div class="cdoc-kpis">
+        <div class="cdoc-kpi"><span class="label">Open quotes</span><span class="value">CHF 48,200</span><span class="note">6 quotes</span></div>
+        <button class="cdoc-kpi"><span class="label">Projects this month</span><span class="value">11</span><span class="note">3 confirmed</span></button>
+        <div class="cdoc-kpi alert"><span class="label">Overdue invoices</span><span class="value">2</span><span class="note">CHF 7,450</span></div>
+        <div class="cdoc-kpi good"><span class="label">Paid this year</span><span class="value">CHF 312k</span><span class="note">+12 % on last year</span></div>
+      </div>
+
+      <h2>Cards, facts, rows</h2>
+      <div class="cdoc-cols">
+        <article class="cdoc-card">
+          <header><h3>Hockey Cup final</h3><span class="cdoc-pill ok">Confirmed</span></header>
+          <dl class="cdoc-facts">
+            <div><dt>Client</dt><dd>Swiss Ice Hockey</dd></div>
+            <div><dt>Dates</dt><dd>12 – 14 Jan 2027</dd></div>
+            <div><dt>Venue</dt><dd>PostFinance Arena, Bern</dd></div>
+            <div><dt>Account manager</dt><dd></dd></div>
+          </dl>
+        </article>
+        <a class="cdoc-card" href="#data">
+          <header><h3>Clickable card</h3><svg class="cdoc-i" data-icon="chevron-right"></svg></header>
+          <p class="cdoc-muted" style="margin:0">Lifts under the pointer, like the app's tiles.</p>
+        </a>
+        <div class="cdoc-card flush">
+          <header><h3>People</h3><button class="cdoc-btn sm ghost">Add</button></header>
+          <ul class="cdoc-list" style="border:0;padding:0 16px">
+            <li><button class="cdoc-row"><span class="cdoc-avatar" style="--cdoc-avatar-color: #0f766e">AM</span><span class="main"><span class="title">Anna Meier</span><span class="sub">Camera · 3 days</span></span><span class="end"><span class="cdoc-pill ok">Booked</span></span></button></li>
+            <li><button class="cdoc-row"><span class="cdoc-avatar" style="--cdoc-avatar-color: #1d4ed8">LS</span><span class="main"><span class="title">Lea Steiner</span><span class="sub">Sound · 2 days</span></span><span class="end"><span class="cdoc-pill warn">Requested</span></span></button></li>
+          </ul>
+        </div>
+      </div>
+      <dl class="cdoc-facts rows" style="margin-top:16px;max-width:520px">
+        <div><dt>Quote</dt><dd>Q-2026-014</dd></div>
+        <div><dt>Valid until</dt><dd>31 Jan 2027</dd></div>
+        <div><dt>Total</dt><dd class="cdoc-num">CHF 18,940.00</dd></div>
+      </dl>
+    </section>
+
+    <!-- ================================================================ layout -->
+    <section class="cdoc-section" id="layout">
+      <h2>Columns and sidebar</h2>
+      <div class="cdoc-sidebar">
+        <div class="cdoc-cols two">
+          <div class="cdoc-card sunk">.cdoc-cols.two: first</div>
+          <div class="cdoc-card sunk">second</div>
+        </div>
+        <aside class="cdoc-card">A 320px side column from 900px wide; below it, stacked.</aside>
+      </div>
+
+      <h2>Board</h2>
+      <div class="cdoc-board" tabindex="0" role="region" aria-label="Tasks by stage">
+        <div class="cdoc-board-col"><header>Backlog <span class="count">2</span></header>
+          <div class="cdoc-board-card" draggable="true"><span class="title">Order gaffer tape</span><span class="meta"><span class="cdoc-tag">Equipment</span>Due 10 Jan</span></div>
+          <div class="cdoc-board-card" draggable="true"><span class="title">Call the venue about power</span><span class="meta"><span class="cdoc-avatar sm">LG</span>Lukas</span></div>
+        </div>
+        <div class="cdoc-board-col"><header>In progress <span class="count">1</span></header>
+          <div class="cdoc-board-card" draggable="true"><span class="title">Crew plan for day two</span><span class="meta"><span class="cdoc-pill warn">2 conflicts</span></span></div>
+        </div>
+        <div class="cdoc-board-col drop"><header>Done <span class="count">0</span></header></div>
+        <div class="cdoc-board-col"><header>Archived <span class="count">0</span></header></div>
+      </div>
+    </section>
+
+    <!-- ================================================================ overlays -->
+    <section class="cdoc-section" id="overlays">
+      <h2>Dialog, menu, disclosure</h2>
+      <div class="cdoc-inline">
+        <button class="cdoc-btn" id="open-dialog">Open dialog</button>
+        <button class="cdoc-btn" popovertarget="demo-menu"><svg class="cdoc-i" data-icon="more"></svg>Actions</button>
+      </div>
+      <div id="demo-menu" popover class="cdoc-menu">
+        <div class="label">Quote</div>
+        <button><svg class="cdoc-i" data-icon="edit"></svg>Rename<span class="hint">F2</span></button>
+        <button><svg class="cdoc-i" data-icon="copy"></svg>Duplicate</button>
+        <button aria-checked="true"><svg class="cdoc-i" data-icon="eye"></svg>Show VAT</button>
+        <hr>
+        <button class="danger"><svg class="cdoc-i" data-icon="trash"></svg>Delete</button>
+      </div>
+      <dialog class="cdoc-dialog" id="demo-dialog">
+        <form method="dialog">
+          <header><h2>New task</h2><button class="cdoc-btn icon" value="cancel" aria-label="Close" formnovalidate><svg class="cdoc-i" data-icon="x"></svg></button></header>
+          <div class="cdoc-dialog-body cdoc-form">
+            <label class="cdoc-field"><span>Title</span><input name="title" required autofocus></label>
+            <label class="cdoc-field"><span>Assignees</span><cdoc-combobox name="people" multiple placeholder="Add people" id="dialog-people"></cdoc-combobox></label>
+            <div class="cdoc-field"><span>Due</span><cdoc-date-range single name="due" label="Due date"></cdoc-date-range></div>
+          </div>
+          <footer><button class="cdoc-btn" value="cancel" formnovalidate>Cancel</button><button class="cdoc-btn primary" value="ok">Create task</button></footer>
+        </form>
+      </dialog>
+      <div class="cdoc-stack" style="margin-top:12px;max-width:560px">
+        <details class="cdoc-details" open><summary>Payment terms <small>3 lines</small></summary><p>30 days net. A deposit of 30 % on confirmation.</p></details>
+        <details class="cdoc-details"><summary>Cancellation</summary><p>Free until 14 days before the event.</p></details>
+      </div>
+    </section>
+
+    <!-- ================================================================ feedback -->
+    <section class="cdoc-section" id="feedback">
+      <h2>Notices and empty states</h2>
+      <div class="cdoc-stack">
+        <div class="cdoc-notice" role="status"><svg class="cdoc-i" data-icon="info"></svg><div><strong>Template.</strong> Docs made from it follow its new versions.</div></div>
+        <div class="cdoc-notice ok" role="status"><svg class="cdoc-i" data-icon="check-circle"></svg><div><strong>Sent.</strong> The client got the quote at 14:02.</div></div>
+        <div class="cdoc-notice warn" role="status"><svg class="cdoc-i" data-icon="alert"></svg><div><strong>Two people are booked twice</strong> on 13 Jan: Anna Meier, Lea Steiner.</div><button class="cdoc-btn sm">Show</button></div>
+        <div class="cdoc-notice conflict" role="alert"><svg class="cdoc-i" data-icon="alert"></svg><div><strong>Couldn't save.</strong> Someone changed this quote meanwhile. Reload to see their version.</div></div>
+        <div class="cdoc-card"><div class="cdoc-empty"><svg class="cdoc-i" data-icon="inbox"></svg><h3>No tasks yet</h3><p>Tasks you add here show up on the crew's phones.</p><button class="cdoc-btn primary"><svg class="cdoc-i" data-icon="plus"></svg>Add a task</button></div></div>
+      </div>
+    </section>
+
+    <!-- ================================================================ components -->
+    <section class="cdoc-section" id="components">
+      <h2>Combobox</h2>
+      <form class="cdoc-form cols" id="cb-form">
+        <label class="cdoc-field"><span>Crew (fixed list, groups, hints, create)</span>
+          <cdoc-combobox id="cb-crew" name="crew" multiple creatable placeholder="Add people"></cdoc-combobox>
+        </label>
+        <label class="cdoc-field"><span>Account manager (single, required)</span>
+          <cdoc-combobox id="cb-lead" name="lead" required placeholder="Choose a person"></cdoc-combobox>
+        </label>
+        <label class="cdoc-field"><span>Equipment (loaded per search, pages of 20)</span>
+          <cdoc-combobox id="cb-search" name="items" multiple placeholder="Search 500 items" min-chars="0"></cdoc-combobox>
+        </label>
+        <label class="cdoc-field"><span>Vehicles (live list, one value gone)</span>
+          <cdoc-combobox id="cb-live" multiple placeholder="Add vehicles"></cdoc-combobox>
+        </label>
+        <div class="cdoc-btns wide">
+          <button class="cdoc-btn" type="button" id="live-add">Add a vehicle</button>
+          <label class="cdoc-check"><input type="checkbox" id="search-fail"> Make searches fail</label>
+          <span class="cdoc-spacer"></span>
+          <button class="cdoc-btn" type="reset">Reset</button>
+          <button class="cdoc-btn primary" type="submit">Submit</button>
+        </div>
+        <pre class="demo-out wide" id="cb-out" aria-live="polite"></pre>
+      </form>
+
+      <h2>Date range</h2>
+      <div class="cdoc-form cols">
+        <div class="cdoc-field"><span>Event dates</span><cdoc-date-range id="dr" name="dates" start="2027-01-12" end="2027-01-14" label="Event dates"></cdoc-date-range></div>
+        <div class="cdoc-field"><span>Delivery (single, from today)</span><cdoc-date-range id="dr-single" single name="delivery" label="Delivery"></cdoc-date-range></div>
+      </div>
+
+      <h2>Rich text</h2>
+      <div class="cdoc-sidebar">
+        <cdoc-text id="text" label="Notes" placeholder="Write the briefing, “/” for blocks"></cdoc-text>
+        <aside class="cdoc-stack tight">
+          <span class="cdoc-label">Store writes</span>
+          <pre class="demo-out" id="text-log"></pre>
+        </aside>
+      </div>
+      <h3>Read-only</h3>
+      <cdoc-text id="text-ro" readonly label="Conditions" empty="No conditions yet."></cdoc-text>
+    </section>
+
+    <!-- ================================================================ tokens and icons -->
+    <section class="cdoc-section" id="icons">
+      <h2>Colours</h2>
+      <div class="demo-swatches" id="swatches"></div>
+      <h2>Icons</h2>
+      <div class="demo-icons" id="icon-grid"></div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { iconNames, fromText } from "/ui/1.0.0/cdoc.js";
+
+    // Theme
+    document.getElementById("theme").addEventListener("change", (e) => {
+      const v = e.target.value;
+      if (v) document.documentElement.dataset.theme = v; else delete document.documentElement.dataset.theme;
+    });
+    const params = new URLSearchParams(location.search);
+    if (params.get("theme")) {
+      document.documentElement.dataset.theme = params.get("theme");
+      document.querySelector(`#theme input[value="${params.get("theme")}"]`).checked = true;
+    }
+
+    // Colours and icons
+    const tokens = ["bg", "surface", "surface-sunk", "hover", "border", "border-strong", "text", "text-muted", "text-faint", "accent", "accent-hover", "accent-text", "accent-weak", "selection", "danger", "danger-weak", "success", "success-weak", "warning", "warning-weak"];
+    document.getElementById("swatches").replaceChildren(...tokens.map((t) => Object.assign(document.createElement("div"), { className: "demo-swatch", innerHTML: `<i style="background:var(--color-${t})"></i>--color-${t}` })));
+    document.getElementById("icon-grid").replaceChildren(...iconNames().map((n) => Object.assign(document.createElement("figure"), { innerHTML: `<svg class="cdoc-i" data-icon="${n}"></svg><figcaption>${n}</figcaption>` })));
+
+    // Dialog
+    const dialog = document.getElementById("demo-dialog");
+    document.getElementById("open-dialog").addEventListener("click", () => dialog.showModal());
+
+    // People
+    const people = [
+      { value: "anna", label: "Anna Meier", hint: "Camera", group: "Crew" },
+      { value: "lea", label: "Lea Steiner", hint: "Sound", group: "Crew" },
+      { value: "lukas", label: "Lukas Graf", hint: "Busy on Hockey Cup final", group: "Crew", marked: true },
+      { value: "nora", label: "Nora Brunner", hint: "Lights", group: "Crew" },
+      { value: "tim", label: "Tim Keller", hint: "On holiday", group: "Freelancers", disabled: true },
+      { value: "sara", label: "Sara Rossi", hint: "Director", group: "Freelancers" },
+      { value: "jonas", label: "Jonas Weber", hint: "Grip", group: "Freelancers" },
+      { value: "mia", label: "Mia Huber", hint: "Producer", group: "Office" },
+      { value: "luca", label: "Luca Frei", hint: "Account manager", group: "Office" },
+    ];
+    const crew = document.getElementById("cb-crew");
+    crew.options = people;
+    crew.value = ["anna", "lea"];
+    crew.addEventListener("cdoc-create", (e) => {
+      const value = "p" + Date.now();
+      crew.options = [...crew.options, { value, label: e.detail.text, group: "New" }];
+      crew.value = [...crew.value, value];
+    });
+    document.getElementById("dialog-people").options = people;
+    const lead = document.getElementById("cb-lead");
+    lead.options = people.filter((p) => p.group === "Office").map(({ group, ...p }) => p);
+
+    // Search: 500 items, 20 per page, 250–700 ms per answer
+    const kinds = ["Camera", "Lens", "Tripod", "Monitor", "Cable", "Microphone", "Light", "Switcher", "Intercom", "Case"];
+    const items = Array.from({ length: 500 }, (_, i) => ({ value: "i" + i, label: `${kinds[i % 10]} ${String(i + 1).padStart(3, "0")}`, hint: `${(i * 7) % 12 + 1} in stock` }));
+    const search = document.getElementById("cb-search");
+    search.search = (q, { signal, offset }) => new Promise((resolve, reject) => {
+      const t = setTimeout(() => {
+        if (document.getElementById("search-fail").checked) return reject(new Error("offline"));
+        const hits = items.filter((it) => it.label.toLowerCase().includes(q.toLowerCase()));
+        resolve({ options: hits.slice(offset, offset + 20), more: offset + 20 < hits.length });
+      }, 250 + Math.random() * 450);
+      signal.addEventListener("abort", () => { clearTimeout(t); reject(new DOMException("aborted", "AbortError")); });
+    });
+    search.value = ["i3", "i999"];
+    search.resolve = async (values) => items.filter((it) => values.includes(it.value));
+
+    // Live list
+    const vehicles = [{ value: "v1", label: "Sprinter BE 1234" }, { value: "v2", label: "OB truck 1" }, { value: "v3", label: "Crafter ZH 99" }];
+    const live = document.getElementById("cb-live");
+    live.options = vehicles;
+    live.value = ["v1", "v-old"];
+    live.selected = [];
+    let n = 4;
+    document.getElementById("live-add").addEventListener("click", () => { vehicles.push({ value: "v" + n, label: `Trailer ${n++}` }); live.options = [...vehicles]; });
+
+    const out = document.getElementById("cb-out");
+    const form = document.getElementById("cb-form");
+    form.addEventListener("submit", (e) => { e.preventDefault(); out.textContent = "FormData: " + JSON.stringify([...new FormData(form)]); });
+    form.addEventListener("cdoc-change", (e) => { out.textContent = `cdoc-change on #${e.target.id}: ` + JSON.stringify(e.detail.value); });
+
+    // Rich text on an in-memory store
+    function memoryStore(initial = []) {
+      const recs = new Map(initial.map((d, i) => ["s" + i, d]));
+      const subs = new Set();
+      const all = () => [...recs].map(([id, data]) => ({ id, data }));
+      const tell = () => subs.forEach((cb) => cb(all()));
+      return {
+        log: [],
+        async list() { return all(); },
+        subscribe(cb) { subs.add(cb); return () => subs.delete(cb); },
+        async set(id, data) { this.log.push(["set", id, data]); await new Promise((r) => setTimeout(r, 60)); recs.set(id, data); tell(); },
+        async delete(id) { this.log.push(["delete", id]); await new Promise((r) => setTimeout(r, 60)); recs.delete(id); tell(); },
+      };
+    }
+    const store = memoryStore(fromText("# Briefing\nArrive at 7:00, load-in through gate 3.\n- Two cameras on the north side\n[] Check the intercom\n[x] Book the truck\n> Keep the ice clear during warm-up."));
+    const text = document.getElementById("text");
+    text.store = store;
+    const log = document.getElementById("text-log");
+    text.addEventListener("cdoc-change", () => { log.textContent = store.log.slice(-6).map(([op, id, d]) => `${op} ${id}${d ? " " + d.type + " " + JSON.stringify(d.text || "") : ""}`).join("\n"); });
+    document.getElementById("text-ro").store = memoryStore(fromText("Payment within 30 days.\n- Deposit of 30 % on confirmation\n- Travel at cost"));
+    document.getElementById("dr-single").min = new Date().toISOString().slice(0, 10);
+    window.demo = { store, people, items };
+  </script>
+</body>
+</html>

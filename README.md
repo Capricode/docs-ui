@@ -1,0 +1,260 @@
+# cdoc
+
+Styles and web components for [Capricode Docs](https://docs.capricode.ch) doc
+pages: the look of the app (tokens, type, controls, tables, dialogs) for the
+pages a doc's code draws, and three components for what CSS can't do
+(`<cdoc-combobox>`, `<cdoc-date-range>`, `<cdoc-text>`).
+
+CSS first: most of a page is plain HTML with `cdoc-` classes. No framework,
+no build step for the page, nothing to configure.
+
+## Use it on a doc page
+
+Capricode Docs serves every released version at `/ui/<version>/`:
+
+```html
+<link rel="stylesheet" href="/ui/1.0.0/cdoc.css">
+<script type="module" src="/ui/1.0.0/cdoc.js"></script>
+
+<body class="cdoc">
+  <main class="cdoc-page">
+    <header class="cdoc-head">
+      <h1>Hockey Cup final</h1>
+      <div class="cdoc-btns"><button class="cdoc-btn primary">Send quote</button></div>
+    </header>
+    <label class="cdoc-field"><span>Crew</span>
+      <cdoc-combobox name="crew" multiple placeholder="Add people"></cdoc-combobox>
+    </label>
+  </main>
+</body>
+```
+
+Pages link an exact version; a version never changes once released, so
+browsers keep it. Everything a version needs (fonts, icons) sits next to it
+with relative URLs.
+
+## What's in dist/
+
+| File | What |
+| --- | --- |
+| `cdoc.css` | Tokens, base, parts, utilities, print, in cascade layers (`cdoc.tokens`, `cdoc.base`, `cdoc.components`, `cdoc.utilities`), so the page's own unlayered CSS always wins. |
+| `cdoc.js` | The three components, icons and menus. Loads as a module; defines the elements once (a second copy only warns). |
+| `lm.js` | Optional bridges to the page runtime `lm`: `recordStore`, `live`, `bindText`. |
+| `cdoc.d.ts` | Types of the elements, their events and both modules (`/// <reference path=".../cdoc.d.ts" />`). |
+| `custom-elements.json` | Custom elements manifest (schema 2.1.0). |
+| `vscode.html-custom-data.json` | Tags, attributes and class names for VS Code (`"html.customData"`). |
+| `icons.svg` | The app's icon sprite (also built into cdoc.js). |
+| `fonts/` | Schibsted Grotesk, variable, upright and italic, latin and latin-ext (woff2), with `OFL.txt`. |
+
+## Look
+
+- **Tokens** are the app's (`web/tokens.css` in Capricode Docs): semantic
+  names like `--color-text`, `--color-accent`, `--space-3`, `--radius-sm`,
+  plus a few for pages (`--cdoc-control`, `--cdoc-row`, `--cdoc-page-width`,
+  `--color-success-text`, …). Override any of them on `:root`.
+- **Light and dark** follow the system; `<html data-theme="dark">` or
+  `"light"` fixes one. Native controls, scrollbars and selection follow too.
+- **Density**: compact on desktop (13.5px text, 32px controls); on phones and
+  touch screens (`(max-width: 760px), (pointer: coarse)`) 44px targets and
+  16px inputs (no zoom on iPhone).
+- **Type**: Schibsted Grotesk with a metric-adjusted fallback, so text
+  doesn't jump when the font arrives.
+
+### Parts
+
+All classes start with `cdoc-`; short modifiers only apply together with
+their part (`.cdoc-btn.primary`, `.cdoc-pill.ok`). The full list with
+descriptions is in `vscode.html-custom-data.json` (and completes in VS Code).
+
+- Page: `cdoc` (on `<body>`), `cdoc-page`, `cdoc-head`, `cdoc-section`, `cdoc-section-head`, `cdoc-label`
+- Controls: `cdoc-btn` (`primary`, `danger`, `ghost`, `link`, `sm`, `icon`, `block`; `aria-busy` spinner), `cdoc-btns`, `cdoc-input`, `cdoc-field` (`.optional`), `cdoc-hint`, `cdoc-error`, `cdoc-form` (`cols`), `cdoc-affix`, `cdoc-check`, `cdoc-checks`, `cdoc-switch`, `cdoc-switch-row`, `cdoc-seg`, `cdoc-tabs`, `cdoc-tabset` + `cdoc-tab-panels` (tabs with radios, no script)
+- Data: `cdoc-table-wrap` (`--cdoc-table-height`), `cdoc-table` (`.num`, `.muted`, sticky head), `cdoc-pill` (`ok`, `warn`, `bad`, `info`, `plain`, `outline`), `cdoc-chips`/`cdoc-chip`, `cdoc-tag`, `cdoc-avatar`, `cdoc-avatars`, `cdoc-kpis`/`cdoc-kpi`, `cdoc-card`, `cdoc-facts`, `cdoc-list`/`cdoc-row`
+- Layout: `cdoc-stack`, `cdoc-inline`, `cdoc-spacer`, `cdoc-grow`, `cdoc-cols`, `cdoc-sidebar`, `cdoc-board`/`cdoc-board-col`/`cdoc-board-card`
+- Overlays: `cdoc-dialog` (centred; a bottom sheet on phones), `cdoc-dialog-body`, `cdoc-menu` (a `popover`; an action sheet on phones), `cdoc-details`
+- Feedback: `cdoc-empty`, `cdoc-notice` (`ok`, `warn`, `bad`, `conflict`)
+- Utilities: `cdoc-muted`, `cdoc-faint`, `cdoc-danger`, `cdoc-num`, `cdoc-right`, `cdoc-nowrap`, `cdoc-truncate`, `cdoc-sr-only`, `cdoc-hide-sm`, `cdoc-show-sm`, `cdoc-print-only`, `cdoc-no-print`
+
+A scrolling `cdoc-table-wrap` or `cdoc-board` should be reachable by
+keyboard: give it `tabindex="0" role="region" aria-label="…"`.
+
+### Icons
+
+```html
+<svg class="cdoc-i" data-icon="plus"></svg>
+```
+
+cdoc.js fills these from its built-in copy of the sprite (also ones added
+later). Doc pages run in a sandboxed frame where an external
+`<use href="/ui/…/icons.svg#plus">` doesn't load, which is why the sprite
+is inside the script. `icon("plus")` makes one in code; `iconNames()` lists them.
+
+### Menus
+
+```html
+<button class="cdoc-btn" popovertarget="more">Actions</button>
+<div id="more" popover class="cdoc-menu">
+  <button>Rename</button><button>Duplicate</button><hr><button class="danger">Delete</button>
+</div>
+```
+
+Placed next to their button (CSS anchor positioning, or script where the
+browser has none), arrow keys move between items, a click closes the menu
+(`data-keep-open` on an item doesn't).
+
+## Components
+
+All three render into the light DOM (styled by cdoc.css, page CSS can reach
+them) and the first two are form fields (`name`, `required`, `disabled`,
+`FormData`, `form.reset()`, validity).
+
+### `<cdoc-combobox>`
+
+Pick one or several from a list with search.
+
+```html
+<cdoc-combobox name="crew" multiple creatable placeholder="Add people"></cdoc-combobox>
+<script type="module">
+  const cb = document.querySelector("cdoc-combobox");
+  cb.options = [
+    { value: "anna", label: "Anna Meier", hint: "Camera", group: "Crew" },
+    { value: "tim", label: "Tim Keller", hint: "On holiday", group: "Crew", disabled: true },
+  ];
+  cb.addEventListener("cdoc-change", (e) => console.log(e.detail.value, e.detail.options));
+</script>
+```
+
+- **Options** one of three ways: a fixed list (`options`, or `<option>`
+  children); a live list (set `options` again on every change; the open
+  list keeps the typed text, the highlight and its scroll); or a
+  **search** function for lists too big to hand over:
+  `cb.search = async (query, { signal, offset }) => options | { options, more }`.
+  Search waits for a pause (`debounce`, 200 ms), aborts the call in flight
+  (`signal`), shows "Loading…" only after 300 ms and keeps the last results
+  meanwhile, shows errors in the list with a retry, waits for `min-chars`,
+  and loads the next page at the end of the list when `more` is true.
+- **Values without their option** (search, or a live option that went away):
+  labels come from `selected` (`[{ value, label }]`) or `resolve(values)`
+  (asked once per value); a value nobody knows stays, marked missing.
+- Attributes: `multiple`, `creatable` (offers "Create “…”", sends
+  `cdoc-create { text }`), `placeholder`, `name`, `required`, `disabled`,
+  `debounce`, `min-chars`, `value` (initial; a JSON array or comma list with
+  `multiple`), `label` (when there is no `<label>`).
+- Properties: `value` (string, or array with `multiple`), `options`,
+  `search`, `selected`, `resolve`, `selectedOptions`, `isOpen`; methods
+  `focus()`, `clear()`, `show()`, `hide()`, `reload()`.
+- Events: `cdoc-change { value, options }`, `cdoc-create { text }`,
+  `cdoc-search { query }`.
+- Options: `{ value, label, hint?, group?, disabled?, marked? }` (`marked` shows
+  the hint as a warning, e.g. "Busy on Hockey Cup final").
+- Keyboard: ↓/↑ (skipping disabled), Home/End, Page Up/Down, Enter picks,
+  Escape closes (and drops typed text), Backspace in an empty field removes the last
+  chip. ARIA combobox/listbox with a live region for result counts.
+
+### `<cdoc-date-range>`
+
+A range of days (or one day with `single`) in a month view.
+
+```html
+<cdoc-date-range name="dates" start="2027-01-12" end="2027-01-14" label="Event dates"></cdoc-date-range>
+```
+
+- `value` is `{ start, end }` with ISO dates (`"2027-01-12"`) or `null`;
+  in a form `start/end` (or `start` with `single`).
+- Attributes: `single`, `start`, `end`, `min`, `max`, `name`, `required`,
+  `disabled`, `placeholder`, `label`. Property `presets`
+  (`[{ label, value: { start, end } | () => … }]`); the defaults are Today,
+  This week, Next 7 days (single: Today, Tomorrow, In a week).
+- Weeks start and dates are written as the page's language says
+  (`<html lang="de-CH">`).
+- Keyboard: ↓ opens, arrows move by day/week, Home/End to the week's ends,
+  Page Up/Down by month (with Shift by year), Enter picks, Escape closes.
+  On phones it opens as a bottom sheet.
+- Event: `cdoc-change { value }`.
+
+### `<cdoc-text>`
+
+Rich text in blocks, the Note template's editor: headings, lists, to-dos,
+quotes, callouts, code, dividers, images; "/" menu, Markdown shortcuts
+("- ", "1. ", "[] ", "# ", `**bold**`, …), formatting bubble, block menu,
+drag to move, paste, a writing toolbar on touch screens.
+
+It keeps one record per block in a store you give it:
+
+```js
+text.store = {
+  list(),            // → [{ id, data }]  (or a promise)
+  subscribe(cb),     // cb(records) on every change; returns an unsubscribe
+  set(id, data),     // → promise
+  delete(id),        // → promise
+};
+```
+
+`data` is `{ type, text, order, indent?, checked?, ref? }` (`text` is inline
+HTML). Writes to one block go out one at a time (a newer change waits for
+the one in flight and replaces any queued one); typing writes after 400 ms.
+
+- Attributes: `placeholder`, `label`, `empty` (text shown when read-only and
+  empty), `readonly`, `collection` (the records' collection, for comments).
+- Properties: `store`, `pickImage` (`() => Promise<{ key }>`: turns on image
+  blocks), `imageUrl` (`ref → url`), `readOnly`, `records`, `isEmpty`;
+  methods `focus()`, `refresh()`, `flush()` (send waiting writes now).
+- Events: `cdoc-change { records, empty }`, `cdoc-error { error, message }`.
+- With the page runtime it uses `lm.ui` (toasts, writing mode, viewport) and
+  `lm.comments` (comments on a block or a selection) when they're there.
+  `fromText("# Title\n- item")` makes blocks from plain text.
+
+### lm.js
+
+```js
+import { recordStore, live, bindText } from "/ui/1.0.0/lm.js";
+
+bindText("#notes", "notes");            // store, comments, read-only for viewers, images from the doc's files
+text.store = recordStore("notes");      // or just the store
+const draw = live(main, render);        // draw once per frame, never while someone types in main
+lm.db.collection("tasks").subscribe(draw);
+```
+
+## Warnings
+
+cdoc.js warns in the console, once per kind:
+
+- always, for clear misuse: a typo of a known attribute (with "did you
+  mean"), a value of the wrong type (`value` not an array with `multiple`,
+  `options` not an array, `search` not a function, a store without `set`);
+- in debug mode also any unknown attribute: `?cdoc-debug` in the page's URL
+  or `globalThis.CDOC_DEBUG = true` before cdoc.js loads.
+
+## Develop
+
+Node 20 or newer.
+
+```sh
+npm ci
+npx playwright install chromium
+npm run build     # dist/
+npm run serve     # http://localhost:4174/demo/ (dist/ at /ui/<version>/)
+npm test          # Playwright: components, debug warnings, axe on the demo
+```
+
+- `src/css/` the stylesheet (one file per part, `index.css` the layer order),
+  built into `dist/cdoc.css` by `scripts/build-css.mjs`.
+- `src/` the components (TypeScript, built by Vite).
+- `meta/components.json` and `meta/classes.json` are the one source of the
+  documentation: `scripts/gen-meta.mjs` makes the custom elements manifest
+  and the VS Code data from them (a test checks they list every attribute).
+- `types/cdoc.d.ts` the hand-written types, copied to dist/.
+- Tokens: `npm run sync-tokens -- <lm-files>/web/tokens.css [--icons <lm-files>/web/icons.svg]`
+  writes `src/css/tokens.css` (and `public/icons.svg`); commit the result.
+
+## Release
+
+1. Bump `version` in `package.json`, add the changes to `CHANGELOG.md`.
+2. `scripts/release.sh [path/to/lm-files]` builds and copies `dist/` into
+   `<lm-files>/server/ui/<version>/` (defaults to `$LM_FILES` or
+   `~/repos/lm-files`; refuses to overwrite a version that is there).
+3. Commit and deploy lm-files; pages then link `/ui/<version>/`.
+
+## Licence
+
+MIT, © 2026 Capricode. Schibsted Grotesk: SIL Open Font License 1.1
+(`dist/fonts/OFL.txt`).

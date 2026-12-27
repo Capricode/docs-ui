@@ -1,0 +1,113 @@
+/* Dialogs (native <dialog>), menus (the popover attribute), disclosure. */
+
+/* ---- Dialog: centred on wide screens, a bottom sheet on phones
+   (DESIGN.md § Overlays on phones).
+   <dialog class="cdoc-dialog"><form method="dialog">
+     <header><h2>Title</h2><button class="cdoc-btn icon" value="cancel" aria-label="Close">…</button></header>
+     <div class="cdoc-dialog-body">…</div>
+     <footer><button class="cdoc-btn" value="cancel">Cancel</button><button class="cdoc-btn primary" value="ok">Save</button></footer>
+   </form></dialog> */
+.cdoc-dialog {
+  width: min(var(--cdoc-dialog-width, 440px), calc(100vw - 32px));
+  max-width: none;
+  max-height: min(86dvh, 760px);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-2xl);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-float);
+  overflow: hidden;
+  font-family: var(--font-sans);
+  font-size: var(--cdoc-body);
+  line-height: var(--leading-normal);
+  opacity: 0;
+  transform: translateY(8px) scale(.98);
+  transition: opacity var(--duration-base) var(--ease-out), transform var(--duration-base) var(--ease-out), overlay var(--duration-base) allow-discrete, display var(--duration-base) allow-discrete;
+}
+.cdoc-dialog[open] { display: flex; flex-direction: column; opacity: 1; transform: none; }
+@starting-style { .cdoc-dialog[open] { opacity: 0; transform: translateY(8px) scale(.98); } }
+.cdoc-dialog.wide { --cdoc-dialog-width: 620px; }
+.cdoc-dialog::backdrop { background: var(--color-backdrop); opacity: 0; transition: opacity var(--duration-base), overlay var(--duration-base) allow-discrete, display var(--duration-base) allow-discrete; }
+.cdoc-dialog[open]::backdrop { opacity: 1; }
+@starting-style { .cdoc-dialog[open]::backdrop { opacity: 0; } }
+.cdoc-dialog > form { display: flex; flex-direction: column; min-height: 0; flex: 1; margin: 0; }
+.cdoc-dialog :is(.cdoc-dialog > header, .cdoc-dialog > form > header) { display: flex; flex: none; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-4) var(--space-3) var(--space-1) var(--space-5); }
+.cdoc-dialog :is(.cdoc-dialog > header, .cdoc-dialog > form > header) > :is(h1, h2, h3) { margin: 0; font-size: var(--text-lg); font-weight: var(--weight-bold); letter-spacing: -0.01em; line-height: var(--leading-tight); }
+.cdoc-dialog :is(.cdoc-dialog > header, .cdoc-dialog > form > header) > :is(h1, h2, h3):only-child { padding-block: 6px; }
+.cdoc-dialog-body { flex: 1 1 auto; min-height: 0; padding: var(--space-3) var(--space-5) var(--space-4); overflow-y: auto; overscroll-behavior: contain; }
+.cdoc-dialog-body > p:first-child { margin-top: 0; }
+.cdoc-dialog-body > :last-child { margin-bottom: 0; }
+.cdoc-dialog :is(.cdoc-dialog > footer, .cdoc-dialog > form > footer) { display: flex; flex: none; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2); padding: var(--space-3) var(--space-5) var(--space-5); }
+.cdoc-dialog :is(.cdoc-dialog > footer, .cdoc-dialog > form > footer) > .start { margin-right: auto; }
+@media (max-width: 760px) {
+  .cdoc-dialog { width: 100%; max-width: 100%; max-height: calc(100dvh - 10px); margin: auto 0 0; border-radius: var(--radius-xl) var(--radius-xl) 0 0; transform: translateY(100%); }
+  .cdoc-dialog[open] { transform: none; }
+  @starting-style { .cdoc-dialog[open] { opacity: 1; transform: translateY(100%); } }
+  .cdoc-dialog::before { content: ""; flex: none; align-self: center; width: 36px; height: 4px; margin-top: var(--space-2); border-radius: 2px; background: var(--color-border-strong); }
+  .cdoc-dialog :is(.cdoc-dialog > header, .cdoc-dialog > form > header) { min-height: var(--size-topbar); padding: var(--space-1) var(--space-1) var(--space-1) var(--space-4); border-bottom: 1px solid var(--color-border); }
+  .cdoc-dialog :is(.cdoc-dialog > header, .cdoc-dialog > form > header) > :is(h1, h2, h3) { font-size: var(--text-md); }
+  .cdoc-dialog-body { padding: var(--space-4); }
+  .cdoc-dialog :is(.cdoc-dialog > footer, .cdoc-dialog > form > footer) { padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom)); border-top: 1px solid var(--color-border); }
+  .cdoc-dialog :is(.cdoc-dialog > footer, .cdoc-dialog > form > footer) > .cdoc-btn { flex: 1; }
+  .cdoc-dialog.page { max-height: none; height: 100dvh; border-radius: 0; }
+  .cdoc-dialog.page::before { display: none; }
+}
+
+/* ---- Menus: <button popovertarget="m">…</button>
+   <div id="m" popover class="cdoc-menu"><button>Rename</button><hr><button class="danger">Delete</button></div>
+   Placed under their button where the browser has anchor positioning
+   (cdoc.js places them elsewhere); an action sheet at the bottom on phones. */
+.cdoc-menu {
+  min-width: 180px;
+  max-width: min(320px, calc(100vw - 16px));
+  max-height: min(420px, calc(100dvh - 16px));
+  margin: 0;
+  padding: 5px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-float);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  font-family: var(--font-sans);
+  font-size: var(--cdoc-body);
+  line-height: var(--leading-normal);
+}
+.cdoc-menu:popover-open { animation: cdoc-pop var(--duration-fast) var(--ease-out); }
+@keyframes cdoc-pop { from { opacity: 0; transform: translateY(-4px); } }
+@supports (position-area: block-end) {
+  .cdoc-menu[popover] { inset: auto; margin: 4px 0; position-area: block-end span-inline-end; position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline; }
+}
+.cdoc-menu > :is(button, a), .cdoc-menu > label { display: flex; align-items: center; gap: var(--space-2-5); width: 100%; min-height: var(--cdoc-control); margin: 0; padding: 0 var(--space-2-5); border: 0; border-radius: var(--radius-sm); background: none; color: inherit; font: inherit; text-align: left; text-decoration: none; white-space: nowrap; cursor: pointer; }
+.cdoc-menu > :is(button, a, label) > .cdoc-i { color: var(--color-text-muted); }
+.cdoc-menu > :is(button, a, label) > .hint, .cdoc-menu kbd { margin-left: auto; color: var(--color-text-faint); font-size: var(--text-xs); }
+@media (hover: hover) { .cdoc-menu > :is(button, a, label):hover:not(:disabled) { background: var(--color-selection); } }
+.cdoc-menu > :is(button, a, label):focus-visible { outline: 0; background: var(--color-selection); }
+.cdoc-menu > :is(button, a, label):active { background: var(--color-selection); }
+.cdoc-menu > :is(button, a)[aria-checked="true"]::after, .cdoc-menu > :is(button, a)[aria-current]:not([aria-current="false"])::after { content: "✓"; margin-left: auto; color: var(--color-accent-text); font-weight: var(--weight-semibold); }
+.cdoc-menu > .danger { color: var(--color-danger); }
+.cdoc-menu > .danger > .cdoc-i { color: inherit; }
+.cdoc-menu > :disabled { opacity: .5; cursor: default; }
+.cdoc-menu > hr { margin: 4px -5px; border: 0; border-top: 1px solid var(--color-border); }
+.cdoc-menu > .label { padding: 6px var(--space-2-5) 2px; color: var(--color-text-muted); font-size: var(--text-xs); font-weight: var(--weight-semibold); }
+@media (max-width: 760px) {
+  .cdoc-menu[popover] { position-area: none; inset: auto 0 0 0; width: 100%; max-width: 100%; max-height: 70dvh; margin: 0; padding: var(--space-2) var(--space-2) calc(var(--space-2) + env(safe-area-inset-bottom)); border: 0; border-radius: var(--radius-xl) var(--radius-xl) 0 0; }
+  .cdoc-menu:popover-open { animation: cdoc-sheet-in var(--duration-base) var(--ease-out); }
+  .cdoc-menu[popover]::backdrop { background: var(--color-scrim); }
+}
+@keyframes cdoc-sheet-in { from { transform: translateY(100%); } }
+
+/* ---- Disclosure: <details class="cdoc-details"><summary>More</summary>…</details> */
+.cdoc-details { border-bottom: 1px solid var(--color-border); }
+.cdoc-details > summary { display: flex; align-items: center; gap: var(--space-2); min-height: var(--cdoc-control); padding: var(--space-1) 0; color: var(--color-text); font-weight: var(--weight-semibold); list-style: none; cursor: pointer; user-select: none; }
+.cdoc-details > summary::-webkit-details-marker { display: none; }
+.cdoc-details > summary::before { content: ""; flex: none; width: 6px; height: 6px; margin: 0 4px 0 2px; border-right: 1.5px solid var(--color-text-faint); border-bottom: 1.5px solid var(--color-text-faint); transform: rotate(-45deg); transition: transform var(--duration-fast) var(--ease-out); }
+.cdoc-details[open] > summary::before { transform: rotate(45deg) translate(-1px, -1px); }
+.cdoc-details > summary .hint, .cdoc-details > summary small { margin-left: auto; color: var(--color-text-muted); font-size: var(--text-xs); font-weight: var(--weight-regular); }
+.cdoc-details > summary:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 1px; border-radius: var(--radius-xs); }
+.cdoc-details > :not(summary) { margin-left: var(--space-5); }
+.cdoc-details[open] > :last-child { margin-bottom: var(--space-3); }
+.cdoc-details.plain { border: 0; }

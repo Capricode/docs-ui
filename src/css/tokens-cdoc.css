@@ -1,0 +1,47 @@
+/* Package tokens: what doc pages need beyond the app's semantic tokens
+   (tokens.css, synced). Pages may override any of them on :root. */
+:root {
+  --font-sans: "Schibsted Grotesk", "Schibsted Grotesk Fallback", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+
+  /* Washes behind status text (pills, notices); the strong colours are the app's. */
+  --color-success-weak: #e6f3ec;
+  --color-warning-weak: #fbf0dc;
+  --color-highlight: #fbe6a6;
+  /* Status colours for text (4.5:1 on the page and on their wash; the app's
+     success and warning are for icons and borders). */
+  --color-success-text: #17703f;
+  --color-warning-text: #8a5a00;
+  /* Solid crimson behind white text (destructive confirmation): the light danger colour in both themes. */
+  --cdoc-danger-solid: #b4234f;
+
+  /* Sizes that grow on phones and touch screens (44px targets, 15px body). */
+  --cdoc-control: var(--size-control);
+  --cdoc-control-sm: var(--size-control-sm);
+  --cdoc-row: 40px;
+  --cdoc-body: var(--text-base);
+  --cdoc-page-width: 1120px;
+}
+@media (max-width: 760px), (pointer: coarse) {
+  :root {
+    --cdoc-control: var(--size-control-lg);
+    --cdoc-control-sm: 36px;
+    --cdoc-row: 48px;
+    --cdoc-body: var(--text-md);
+  }
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --color-success-weak: #15281d;
+    --color-warning-weak: #2e2312;
+    --color-highlight: #4d3d12;
+    --color-success-text: var(--color-success);
+    --color-warning-text: var(--color-warning);
+  }
+}
+:root[data-theme="dark"] {
+  --color-success-weak: #15281d;
+  --color-warning-weak: #2e2312;
+  --color-highlight: #4d3d12;
+  --color-success-text: var(--color-success);
+  --color-warning-text: var(--color-warning);
+}

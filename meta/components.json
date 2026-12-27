@@ -1,0 +1,105 @@
+{
+  "cdoc-combobox": {
+    "class": "CdocCombobox",
+    "module": "src/combobox.ts",
+    "summary": "Pick one or several from a list with search: fixed, live or loaded options, keyboard, chips, create, groups, hints. A form field.",
+    "description": "Give the options one of three ways: `options` (a fixed list, filtered here), `options` set again on every change (a live list; the open list keeps the typed text, highlight and scroll), or `search(query, { signal, offset })` for lists too big to hand over. Selected values without their option get labels from `selected` or `resolve`; a value nobody knows stays visible, marked as missing.",
+    "attributes": [
+      { "name": "multiple", "type": "boolean", "description": "Pick several: the value is an array of strings, shown as chips." },
+      { "name": "creatable", "type": "boolean", "description": "Offer “Create …” for typed text that matches no option; sends `cdoc-create`." },
+      { "name": "placeholder", "type": "string", "description": "Shown while nothing is picked." },
+      { "name": "name", "type": "string", "description": "Form field name (several entries with `multiple`)." },
+      { "name": "required", "type": "boolean", "description": "The form is invalid while nothing is picked." },
+      { "name": "disabled", "type": "boolean", "description": "Not editable, not submitted." },
+      { "name": "debounce", "type": "number", "default": "200", "description": "Milliseconds after the last key before `search` runs." },
+      { "name": "min-chars", "type": "number", "default": "0", "description": "Characters needed before `search` runs (the list says so meanwhile)." },
+      { "name": "value", "type": "string", "description": "The initial value; with `multiple` comma-separated or a JSON array." },
+      { "name": "label", "type": "string", "description": "Accessible name when no <label> points at the element." }
+    ],
+    "properties": [
+      { "name": "options", "type": "ComboboxOption[]", "description": "The options: { value, label, hint?, group?, disabled?, marked?, keywords? }." },
+      { "name": "value", "type": "string | string[]", "description": "The selected value (string), or values (string[]) with `multiple`." },
+      { "name": "search", "type": "((query: string, ctx: { signal: AbortSignal; offset: number }) => Promise<ComboboxOption[] | { options: ComboboxOption[]; more?: boolean }>) | null", "description": "Loads options per search (when the list opens and after typing pauses). Return { options, more: true } to load the next page at the end of the list." },
+      { "name": "selected", "type": "ComboboxOption[]", "description": "Labels of selected values that may not be among the options." },
+      { "name": "resolve", "type": "((values: string[]) => Promise<ComboboxOption[]>) | null", "description": "Asked once for the labels of values that are shown without an option." },
+      { "name": "selectedOptions", "type": "ComboboxOption[]", "readonly": true, "description": "The option objects of the selection (unknown ones with missing: true)." },
+      { "name": "multiple", "type": "boolean" }, { "name": "creatable", "type": "boolean" }, { "name": "disabled", "type": "boolean" },
+      { "name": "required", "type": "boolean" }, { "name": "name", "type": "string" }, { "name": "placeholder", "type": "string" },
+      { "name": "debounce", "type": "number" }, { "name": "minChars", "type": "number", "attribute": "min-chars" },
+      { "name": "form", "type": "HTMLFormElement | null", "readonly": true }, { "name": "validity", "type": "ValidityState", "readonly": true },
+      { "name": "isOpen", "type": "boolean", "readonly": true }
+    ],
+    "methods": [
+      { "name": "focus", "description": "Focuses the text input." },
+      { "name": "clear", "description": "Removes every selected value (sends cdoc-change)." },
+      { "name": "show", "description": "Opens the list." }, { "name": "hide", "description": "Closes the list." },
+      { "name": "reload", "description": "Runs the current search again." },
+      { "name": "checkValidity" }, { "name": "reportValidity" }
+    ],
+    "events": [
+      { "name": "cdoc-change", "type": "CustomEvent<{ value: string | string[]; options: ComboboxOption[] }>", "description": "The user changed the selection; `options` are the full option objects of the new selection." },
+      { "name": "cdoc-create", "type": "CustomEvent<{ text: string }>", "description": "The user chose “Create …”; add the option (and pick it) yourself." },
+      { "name": "cdoc-search", "type": "CustomEvent<{ query: string }>", "description": "A search ran (or, with a fixed list, typing paused)." }
+    ]
+  },
+  "cdoc-date-range": {
+    "class": "CdocDateRange",
+    "module": "src/date-range.ts",
+    "summary": "A from–to range (or one date with `single`) in a month view with presets. A form field.",
+    "description": "Values are ISO dates: `{ start: \"2027-01-12\", end: \"2027-01-18\" }` or null. The form value is `start/end` (an ISO 8601 interval), or `start` with `single`. Keyboard: arrows move by day and week, Home/End to the week's ends, PageUp/PageDown by month (with Shift by year), Enter picks, Escape closes.",
+    "attributes": [
+      { "name": "single", "type": "boolean", "description": "One date instead of a range (start equals end)." },
+      { "name": "start", "type": "string", "description": "Initial start date (YYYY-MM-DD)." },
+      { "name": "end", "type": "string", "description": "Initial end date (YYYY-MM-DD)." },
+      { "name": "min", "type": "string", "description": "Earliest date that can be picked (YYYY-MM-DD)." },
+      { "name": "max", "type": "string", "description": "Latest date that can be picked (YYYY-MM-DD)." },
+      { "name": "name", "type": "string", "description": "Form field name." },
+      { "name": "required", "type": "boolean", "description": "The form is invalid while no date is picked (and no clear button)." },
+      { "name": "disabled", "type": "boolean" },
+      { "name": "placeholder", "type": "string", "default": "Pick dates", "description": "Shown while no date is picked." },
+      { "name": "label", "type": "string", "description": "Accessible name of the field (e.g. “Event dates”)." }
+    ],
+    "properties": [
+      { "name": "value", "type": "{ start: string; end: string } | null" },
+      { "name": "start", "type": "string | null", "readonly": true }, { "name": "end", "type": "string | null", "readonly": true },
+      { "name": "presets", "type": "{ label: string; value: { start: string; end: string } | (() => { start: string; end: string }) }[]", "description": "Shortcuts beside the month (default: Today, This week, Next 7 days)." },
+      { "name": "single", "type": "boolean" }, { "name": "min", "type": "string | null" }, { "name": "max", "type": "string | null" },
+      { "name": "disabled", "type": "boolean" }, { "name": "required", "type": "boolean" }, { "name": "name", "type": "string" }, { "name": "placeholder", "type": "string" }
+    ],
+    "methods": [{ "name": "focus" }, { "name": "show" }, { "name": "hide" }, { "name": "checkValidity" }, { "name": "reportValidity" }],
+    "events": [
+      { "name": "cdoc-change", "type": "CustomEvent<{ value: { start: string; end: string } | null }>", "description": "The user picked dates or cleared them." }
+    ]
+  },
+  "cdoc-text": {
+    "class": "CdocText",
+    "module": "src/text/editor.ts",
+    "summary": "Rich text in blocks (the Note template's editor): block types, “/” menu, Markdown shortcuts, formatting bubble, block menu, drag, paste, touch toolbar, comment anchors.",
+    "description": "One record per block in a store: `el.store = { list(), subscribe(cb), set(id, data), delete(id) }` with records `{ type, text, order, indent?, checked?, ref? }` (lm.js `recordStore(collection)` makes one from lm.db). Writes go one per block at a time, typed text after a 400 ms pause.",
+    "attributes": [
+      { "name": "placeholder", "type": "string", "description": "Shown in the first block while the text is empty." },
+      { "name": "label", "type": "string", "default": "Text", "description": "Accessible name of the text and its blocks." },
+      { "name": "empty", "type": "string", "description": "Shown when the text is read-only and has no blocks." },
+      { "name": "readonly", "type": "boolean", "description": "Shown, not editable." },
+      { "name": "collection", "type": "string", "description": "The collection the blocks live in: used for comment anchors (data-lm-comment) and lm.comments.open." }
+    ],
+    "properties": [
+      { "name": "store", "type": "TextStore | null", "description": "Where the blocks are: { list(), subscribe(cb), set(id, data), delete(id) }." },
+      { "name": "pickImage", "type": "(() => Promise<{ key: string } | null>) | null", "description": "Lets the user choose a picture; without it there is no Image block." },
+      { "name": "imageUrl", "type": "((ref: string) => string | null) | null", "description": "The URL of a picture's reference." },
+      { "name": "readOnly", "type": "boolean", "attribute": "readonly" },
+      { "name": "placeholder", "type": "string" }, { "name": "label", "type": "string" }, { "name": "collection", "type": "string | null" },
+      { "name": "isEmpty", "type": "boolean", "readonly": true, "description": "No text in any block." },
+      { "name": "records", "type": "TextRecord[]", "readonly": true, "description": "The blocks in order, including what is typed but not yet stored." }
+    ],
+    "methods": [
+      { "name": "focus", "description": "Puts the caret at the end of the first block." },
+      { "name": "refresh", "description": "Draws again (after readonly, imageUrl or the pictures changed)." },
+      { "name": "flush", "description": "Stores what is typed now instead of after the pause." }
+    ],
+    "events": [
+      { "name": "cdoc-change", "type": "CustomEvent<{ records: TextRecord[]; empty: boolean }>", "description": "The blocks changed (typed here or stored by someone else)." },
+      { "name": "cdoc-error", "type": "CustomEvent<{ error: unknown; message: string }>", "description": "A write failed (also shown with lm.ui.toast when there is a page runtime)." }
+    ]
+  }
+}
