@@ -13,8 +13,8 @@ no build step for the page, nothing to configure.
 Capricode Docs serves every released version at `/ui/<version>/`:
 
 ```html
-<link rel="stylesheet" href="/ui/1.3.0/cdoc.css">
-<script type="module" src="/ui/1.3.0/cdoc.js"></script>
+<link rel="stylesheet" href="/ui/1.3.1/cdoc.css">
+<script type="module" src="/ui/1.3.1/cdoc.js"></script>
 
 <body class="cdoc">
   <main class="cdoc-page">
@@ -36,18 +36,18 @@ with relative URLs.
 ### From a classic script
 
 The doc frame is sandboxed and its base URL is `about:blank`, so a bare
-`import("/ui/1.3.0/lm.js")` in a classic `<script>` fails ("Failed to
+`import("/ui/1.3.1/lm.js")` in a classic `<script>` fails ("Failed to
 resolve module specifier"). Make the URL absolute first:
 
 ```js
-const { bindText } = await import(new URL("/ui/1.3.0/lm.js", document.baseURI).href);
+const { bindText } = await import(new URL("/ui/1.3.1/lm.js", document.baseURI).href);
 ```
 
 A `<script type="module">` with a static import works as it is:
 
 ```html
 <script type="module">
-  import { bindText } from "/ui/1.3.0/lm.js";
+  import { bindText } from "/ui/1.3.1/lm.js";
 </script>
 ```
 
@@ -219,7 +219,7 @@ A bar of your own (formatting, actions) by selected text, placed the way
 `<cdoc-text>` places its bubble:
 
 ```js
-import { selectionBar } from "/ui/1.3.0/cdoc.js";
+import { selectionBar } from "/ui/1.3.1/cdoc.js";
 const bar = selectionBar(document.querySelector("#bar"), {
   show: (range) => editor.contains(range.commonAncestorContainer),   // false: hidden; update buttons here
 });
@@ -339,7 +339,7 @@ With the page runtime, `bindText` wires this up (`presence: false` to turn it
 off):
 
 ```js
-import { bindText, setPresence } from "/ui/1.3.0/lm.js";
+import { bindText, setPresence } from "/ui/1.3.1/lm.js";
 
 bindText("#briefing", "briefing");   // carets in the briefing
 bindText("#terms", "terms");         // and in the terms, one shared state
@@ -354,7 +354,7 @@ lm.presence for their own things as well must go through lm.js:
 ### lm.js
 
 ```js
-import { recordStore, live, bindText } from "/ui/1.3.0/lm.js";
+import { recordStore, live, bindText } from "/ui/1.3.1/lm.js";
 // also: setPresence, presenceState, presenceAdapter (see "Other people's carets")
 
 bindText("#notes", "notes");            // store, comments, read-only for viewers, images from the doc's files

@@ -6,7 +6,7 @@ import { expect, mount, open } from "./helpers";
 async function withStore(page: Page, text: string, attrs = ""): Promise<void> {
   await mount(page, `<cdoc-text label="Notes" ${attrs}></cdoc-text>`);
   await page.evaluate(async (initial) => {
-    const { fromText } = await import("/ui/1.3.0/cdoc.js" as string);
+    const { fromText } = await import("/ui/1.3.1/cdoc.js" as string);
     const recs = new Map<string, unknown>((fromText(initial) as unknown[]).map((d, i) => ["s" + i, d]));
     const subs = new Set<(r: unknown[]) => void>();
     const all = () => [...recs].map(([id, data]) => ({ id, data }));

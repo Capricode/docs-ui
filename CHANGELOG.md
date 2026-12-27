@@ -3,6 +3,13 @@
 All notable changes to cdoc. Versions follow semantic versioning; a released
 version never changes (pages link `/ui/<version>/`).
 
+## 1.3.1 — 2026-12-27
+
+- **Fix**: `<cdoc-text>` offers Comment (selection bubble, phone write bar,
+  block and cell menus, ⌘⌥M) only where the viewer can comment: not when the
+  runtime says `lm.comments.available` is false (view links, published
+  pages, previews). Runtimes without the flag: as before.
+
 ## 1.3.0 — 2026-12-27
 
 - **`selectionBar(el, { show, gap })`** (cdoc.js): a bar of the page's own by

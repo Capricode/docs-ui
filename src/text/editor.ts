@@ -43,7 +43,7 @@ const ATTRS = ["placeholder", "label", "empty", "readonly", "collection"] as con
 // The page runtime, when there is one (feature-detected, never required).
 type Lm = {
   ui?: { toast?: (msg: string, o?: object) => void; writing?: (on: boolean) => void; viewport?: { top: number; bottom: number }; onViewport?: (cb: () => void) => void };
-  comments?: { open?: (place: object) => void; ui?: (o: object) => void };
+  comments?: { open?: (place: object) => void; ui?: (o: object) => void; available?: boolean };
 };
 const lm = (): Lm | undefined => (globalThis as { lm?: Lm }).lm;
 
@@ -698,7 +698,9 @@ export class CdocText extends HTMLElement {
 
   // ------------------------------------------------------------ capabilities
   canEdit(): boolean { return !this.readOnly && !!this.#store; }
-  canComment(): boolean { return !!this.collection && typeof lm()?.comments?.open === "function"; }
+  // Not where the viewer can't comment (lm.comments.available false: a view link, a published page);
+  // runtimes without the flag: whenever lm.comments.open exists.
+  canComment(): boolean { const c = lm()?.comments; return !!this.collection && typeof c?.open === "function" && c.available !== false; }
   /** Opens the comments at a block (or at one of a table's cells: the field "cells/<rowId>:<colId>"). */
   comment(id: string, quote: string, cell?: string): void { lm()?.comments?.open?.({ record: cell ? [this.collection, id, `cells/${cell}`] : [this.collection, id], quote }); }
   hasImages(): boolean { return typeof this.pickImage === "function"; }

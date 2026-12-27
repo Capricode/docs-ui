@@ -355,6 +355,17 @@ test("comments: each cell is marked as the field cells/<row>:<col>", async ({ pa
   await page.evaluate(() => { delete (window as any).lm; });
 });
 
+test("comments: no Comment where the viewer can't comment (lm.comments.available false)", async ({ page }) => {
+  await withStore(page, [["t", TABLE]]);
+  await page.evaluate(() => { (window as any).lm = { comments: { open: () => {}, available: false } }; });
+  await cell(page, "r2:c2").click();
+  await page.keyboard.press("Shift+F10");
+  const menu = page.locator(".cdoc-text-menu");
+  await expect(menu.getByRole("menuitem", { name: "Delete table" })).toBeVisible();
+  await expect(menu.getByRole("menuitem", { name: "Comment" })).toHaveCount(0);
+  await page.evaluate(() => { delete (window as any).lm; });
+});
+
 test("Backspace in the first cell of an empty table turns it into a paragraph", async ({ page }) => {
   await withStore(page, [["t", { ...TABLE, cells: {} }]]);
   await cell(page, "r1:c1").click();

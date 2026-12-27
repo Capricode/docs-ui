@@ -2,8 +2,8 @@
 // pages. Import it once (it registers the elements); style comes from
 // cdoc.css, which every component needs.
 //
-//   <link rel="stylesheet" href="/ui/1.3.0/cdoc.css">
-//   <script type="module" src="/ui/1.3.0/cdoc.js"></script>
+//   <link rel="stylesheet" href="/ui/1.3.1/cdoc.css">
+//   <script type="module" src="/ui/1.3.1/cdoc.js"></script>
 import { CdocCombobox } from "./combobox";
 import { CdocDateRange } from "./date-range";
 import { CdocText } from "./text/editor";
