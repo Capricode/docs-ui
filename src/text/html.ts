@@ -90,7 +90,7 @@ export function caretOffset(el: Element | null | undefined): number {
   r.setEnd(s.focusNode, s.focusOffset);
   return r.toString().length;
 }
-function pointAt(el: Node, offset: number): [Text, number] | null {
+export function pointAt(el: Node, offset: number): [Text, number] | null {
   const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
   let n: Text | null, left = offset;
   while ((n = w.nextNode() as Text | null)) {

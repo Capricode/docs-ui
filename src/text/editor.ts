@@ -14,6 +14,7 @@
 // menu, drag to move, paste, write mode on touch screens, comments on a block
 // or a selection. Not here: other people's carets (presence).
 import { upgradeProperties } from "../upgrade";
+import { TextPresence, type TextPresenceAdapter } from "./presence";
 import { checkAttributes, typeOf, warn } from "../debug";
 import {
   INLINE_MD, MAX_INDENT, SHORTCUTS, TYPES, caretOffset, caretRect, collapsed, contentOfNode, extractAfter, htmlBlocks, htmlToText,
@@ -31,7 +32,7 @@ export interface TextStore {
 export interface TextChangeDetail { records: TextRecord[]; empty: boolean }
 
 // Public properties, in the order to apply ones set before the upgrade.
-const PROPS = ["readOnly", "placeholder", "label", "collection", "pickImage", "imageUrl", "store"] as const;
+const PROPS = ["readOnly", "placeholder", "label", "collection", "pickImage", "imageUrl", "store", "presence"] as const;
 const ATTRS = ["placeholder", "label", "empty", "readonly", "collection"] as const;
 
 // The page runtime, when there is one (feature-detected, never required).
@@ -429,6 +430,8 @@ export class CdocText extends HTMLElement {
   #dropLine!: HTMLDivElement;
   #changeQueued = false;
 
+  #presence: TextPresenceAdapter | null = null;
+  #presenceView: TextPresence | null = null;
   #pickImage: (() => Promise<{ key: string } | null | undefined>) | null = null;
   #imageUrl: ((ref: string) => string | null | undefined) | null = null;
 
@@ -464,6 +467,35 @@ export class CdocText extends HTMLElement {
     if (this.isConnected && s) void this.#attach();
   }
 
+  /**
+   * Optional: other people's carets and selections, and ours to them.
+   * { set(patch), subscribe(cb), onFollow?(cb) } like lm.presence; the element
+   * only sets its own key ({ cdocText: { collection, block, anchor, focus } | null }).
+   * Needs the collection attribute (the editors that show the same records).
+   */
+  get presence(): TextPresenceAdapter | null { return this.#presence; }
+  set presence(a: TextPresenceAdapter | null) {
+    if (a != null && (typeof a !== "object" || typeof a.set !== "function" || typeof a.subscribe !== "function")) {
+      warn("cdoc-text:presence", `cdoc-text: presence must be { set(state), subscribe(cb), onFollow?(cb) } like lm.presence (got ${typeOf(a)}).`, true);
+      return;
+    }
+    if (a === this.#presence) return;
+    this.#presence = a ?? null;
+    this.#restartPresence();
+  }
+  #restartPresence(): void {
+    this.#presenceView?.stop();
+    this.#presenceView = null;
+    if (!this.#presence || !this.isConnected || !this.#built) return;
+    if (!this.collection) {
+      warn("cdoc-text:presence-collection", "cdoc-text: presence needs the collection attribute (it tells which editors show the same records); no carets until it is set.", true);
+      return;
+    }
+    this.#presenceView = new TextPresence(this, this.#presence);
+    this.#presenceView.start();
+    this.#presenceView.schedule();
+  }
+
   get readOnly(): boolean { return this.hasAttribute("readonly"); }
   set readOnly(v: boolean) { this.toggleAttribute("readonly", !!v); }
   get placeholder(): string { return this.getAttribute("placeholder") || ""; }
@@ -484,19 +516,21 @@ export class CdocText extends HTMLElement {
     checkAttributes(this, ATTRS);
     if (this.#store && !this.#unsubscribe) void this.#attach();
     else this.render();
+    if (this.#presence && !this.#presenceView) this.#restartPresence();
   }
 
   disconnectedCallback(): void {
     instances.delete(this);
     this.flush();
     // Moved, not removed (a page that draws again puts the same element back): keep listening.
-    queueMicrotask(() => { if (!this.isConnected) this.#detach(); });
+    queueMicrotask(() => { if (!this.isConnected) { this.#detach(); this.#presenceView?.stop(); this.#presenceView = null; } });
   }
 
   attributeChangedCallback(name: string, old: string | null, val: string | null): void {
     if (old === val || !this.#built) return;
     if (name === "readonly") this.refresh();
     else if (name === "label") this.setAttribute("aria-label", this.label);
+    else if (name === "collection") this.#restartPresence();
     else this.render();
   }
 
@@ -748,6 +782,7 @@ export class CdocText extends HTMLElement {
     this.#emptyEl.hidden = this.#editable || items.length > 0 || !this.getAttribute("empty");
     this.#tail.hidden = !this.#editable;
     if (active && this.#els.has(active) && document.activeElement !== this.contentEl(active)) setCaret(this.contentEl(active), caret < 0 ? Infinity : caret);
+    this.#presenceView?.schedule();
   }
 
   setType(id: string, type: string, extra: Partial<TextBlock> = {}): void {

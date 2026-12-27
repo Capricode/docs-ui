@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>cdoc 1.0.0: every part</title>
-  <link rel="stylesheet" href="/ui/1.0.0/cdoc.css">
-  <script type="module" src="/ui/1.0.0/cdoc.js"></script>
+  <title>cdoc 1.1.0: every part</title>
+  <link rel="stylesheet" href="/ui/1.1.0/cdoc.css">
+  <script type="module" src="/ui/1.1.0/cdoc.js"></script>
   <style>
     /* Demo page only. */
     .demo-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
@@ -36,7 +36,7 @@
   <main class="cdoc-page">
     <header class="cdoc-head">
       <div>
-        <h1>cdoc 1.0.0</h1>
+        <h1>cdoc 1.1.0</h1>
         <p>Styles and components for Capricode Docs doc pages: every part on one page.</p>
       </div>
       <div class="cdoc-seg" role="radiogroup" aria-label="Theme" id="theme">
@@ -319,10 +319,20 @@
 
       <h2>Rich text</h2>
       <div class="cdoc-sidebar">
-        <cdoc-text id="text" label="Notes" placeholder="Write the briefing, “/” for blocks"></cdoc-text>
+        <cdoc-text id="text" label="Notes" collection="briefing" placeholder="Write the briefing, “/” for blocks"></cdoc-text>
         <aside class="cdoc-stack tight">
           <span class="cdoc-label">Store writes</span>
           <pre class="demo-out" id="text-log"></pre>
+        </aside>
+      </div>
+      <h3>Other people (presence)</h3>
+      <p class="cdoc-muted">Two editors share one fake presence adapter: Lea has a selection in the briefing above, Tim is in the crew notes below. Click into either text: what this viewer would send shows on the right.</p>
+      <div class="cdoc-sidebar">
+        <cdoc-text id="text-2" label="Crew notes" collection="crew-notes"></cdoc-text>
+        <aside class="cdoc-stack tight">
+          <div class="cdoc-btns"><button class="cdoc-btn sm" type="button" id="simulate">Simulate typing</button><button class="cdoc-btn sm ghost" type="button" id="follow-tim">Follow Tim</button></div>
+          <span class="cdoc-label">Presence sent</span>
+          <pre class="demo-out" id="presence-log">null</pre>
         </aside>
       </div>
       <h3>Read-only</h3>
@@ -339,7 +349,7 @@
   </main>
 
   <script type="module">
-    import { iconNames, fromText } from "/ui/1.0.0/cdoc.js";
+    import { iconNames, fromText } from "/ui/1.1.0/cdoc.js";
 
     // Theme
     document.getElementById("theme").addEventListener("change", (e) => {
@@ -433,11 +443,53 @@
     text.store = store;
     const log = document.getElementById("text-log");
     text.addEventListener("cdoc-change", () => { log.textContent = store.log.slice(-6).map(([op, id, d]) => `${op} ${id}${d ? " " + d.type + " " + JSON.stringify(d.text || "") : ""}`).join("\n"); });
+    // Presence: a fake adapter with two other people (lm.presence's shape).
+    const crewNotes = memoryStore(fromText("Call time 6:30 at the arena.\nTim brings the spare batteries.\nLunch at 12:00 in the press room."));
+    const text2 = document.getElementById("text-2");
+    text2.store = crewNotes;
+    const presenceLog = document.getElementById("presence-log");
+    const subs = new Set(), follows = new Set();
+    let others = [
+      { id: "lea", name: "Lea Steiner", color: "#0f766e", state: { cdocText: { collection: "briefing", block: "s1", anchor: 9, focus: 22 } } },
+      { id: "tim", name: "Tim Keller", color: "#9333ea", state: { cdocText: { collection: "crew-notes", block: "s1", anchor: 4, focus: 4 } } },
+    ];
+    const fakePresence = {
+      set(patch) { presenceLog.textContent = JSON.stringify(patch, null, 1); },
+      subscribe(cb) { subs.add(cb); cb(others); return () => subs.delete(cb); },
+      onFollow(cb) { follows.add(cb); return () => follows.delete(cb); },
+    };
+    const tellOthers = () => subs.forEach((cb) => cb(others));
+    text.presence = fakePresence;
+    text2.presence = fakePresence;
+    let typing = 0;
+    document.getElementById("simulate").addEventListener("click", async (e) => {
+      if (typing) return;
+      e.currentTarget.setAttribute("aria-busy", "true");
+      const words = " and the radios";
+      const rec = (await crewNotes.list()).find((r) => r.id === "s1");
+      let t = rec.data.text.replace(/\.$/, "");
+      for (const ch of words) {
+        typing = 1;
+        t += ch;
+        await crewNotes.set("s1", { ...rec.data, text: t + "." });
+        others = others.map((p) => p.id === "tim" ? { ...p, state: { cdocText: { collection: "crew-notes", block: "s1", anchor: t.length, focus: t.length } } } : p);
+        tellOthers();
+        await new Promise((r) => setTimeout(r, 90));
+      }
+      typing = 0;
+      e.currentTarget.removeAttribute("aria-busy");
+    });
+    let following = false;
+    document.getElementById("follow-tim").addEventListener("click", (e) => {
+      following = !following;
+      e.currentTarget.textContent = following ? "Stop following" : "Follow Tim";
+      follows.forEach((cb) => cb(following ? others.find((p) => p.id === "tim") : null));
+    });
     document.getElementById("text-ro").store = memoryStore(fromText("Payment within 30 days.\n- Deposit of 30 % on confirmation\n- Travel at cost"));
     document.getElementById("dr-single").min = new Date().toISOString().slice(0, 10);
     const started = Date.now();
     setInterval(() => { const t = Math.floor((Date.now() - started) / 1000); document.getElementById("demo-timer").textContent = [t / 3600, (t / 60) % 60, t % 60].map((n) => String(Math.floor(n)).padStart(2, "0")).join(":"); }, 1000);
-    window.demo = { store, people, items };
+    window.demo = { store, people, items, crewNotes, fakePresence };
   </script>
 </body>
 </html>

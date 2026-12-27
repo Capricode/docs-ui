@@ -173,6 +173,15 @@ cdoc-text .cdoc-blk-gutter button { display: grid; place-items: center; width: 1
 cdoc-text .cdoc-blk-gutter .cdoc-blk-handle { cursor: grab; font-size: 12px; letter-spacing: -2px; }
 cdoc-text .cdoc-blk.cdoc-blk-dragging { opacity: .35; }
 cdoc-text .cdoc-blk-drop { position: absolute; left: 0; right: 0; height: 3px; border-radius: 2px; background: var(--color-accent); opacity: .6; pointer-events: none; }
+/* Other people: their caret, selection and name, over the text (no layout, no pointer). */
+cdoc-text .cdoc-text-people { position: absolute; inset: 0; z-index: 1; overflow: visible; pointer-events: none; user-select: none; -webkit-user-select: none; }
+cdoc-text .cdoc-text-who { --cdoc-who: var(--color-accent); }
+cdoc-text .cdoc-text-who-sel { position: absolute; border-radius: 2px; background: color-mix(in srgb, var(--cdoc-who) 22%, transparent); }
+cdoc-text .cdoc-text-who-bar { position: absolute; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--cdoc-who); }
+/* The name: white on their colour, darkened a little so light colours stay readable (light and dark theme alike). */
+cdoc-text .cdoc-text-who-name { position: absolute; left: -1px; bottom: 100%; padding: 0 5px; border-radius: 4px 4px 4px 0; background: color-mix(in srgb, var(--cdoc-who) 82%, #000); color: #fff; font: var(--weight-semibold) 11px/16px var(--font-sans); letter-spacing: 0; white-space: nowrap; animation: cdoc-who-name 4s forwards; }
+@keyframes cdoc-who-name { 0%, 75% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { cdoc-text .cdoc-text-who-name { animation: none; opacity: 1; } }
 /* Menus and the bubble: one each per page, shared by every text on it. */
 .cdoc-text-menu { position: fixed; z-index: 60; min-width: 15rem; max-width: calc(100vw - 16px); max-height: 20rem; padding: 5px; overflow-y: auto; border: 1px solid var(--color-border-strong); border-radius: var(--radius-lg); background: var(--color-surface); color: var(--color-text); box-shadow: var(--shadow-float); font-family: var(--font-sans); font-size: var(--cdoc-body); line-height: var(--leading-normal); }
 .cdoc-text-menu[hidden], .cdoc-text-bubble[hidden], .cdoc-text-writebar[hidden] { display: none; }
@@ -225,5 +234,5 @@ body.cdoc-text-writing { padding-top: 51px; }
 }
 @media print {
   cdoc-text { padding-left: 0; }
-  cdoc-text .cdoc-blk-gutter, cdoc-text .cdoc-text-tail, .cdoc-text-menu, .cdoc-text-bubble, .cdoc-text-writebar { display: none !important; }
+  cdoc-text .cdoc-blk-gutter, cdoc-text .cdoc-text-tail, cdoc-text .cdoc-text-people, .cdoc-text-menu, .cdoc-text-bubble, .cdoc-text-writebar { display: none !important; }
 }

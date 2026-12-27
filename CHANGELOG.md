@@ -3,6 +3,22 @@
 All notable changes to cdoc. Versions follow semantic versioning; a released
 version never changes (pages link `/ui/<version>/`).
 
+## 1.1.0 — 2026-12-27
+
+- **Other people's carets in `<cdoc-text>`** (the Note template's presence,
+  for several editors on one page): `el.presence = { set, subscribe,
+  onFollow? }` shows the others' carets, selections and names in their
+  colours in the editors of the same `collection`, and sends ours under
+  the state key `cdocText` only (`{ collection, block, anchor, focus }`,
+  throttled, cleared on leaving unless another editor took over).
+  Following someone keeps their caret in view.
+- **lm.js**: `bindText` wires `lm.presence` (option `presence: false`);
+  `setPresence(key, value)`, `presenceState()` and `presenceAdapter()` merge
+  the parts of the viewer's state (editors' and the page's own) into the one
+  object lm.presence.set takes.
+- Demo: two editors with a fake presence adapter, "Simulate typing" and
+  "Follow Tim".
+
 ## 1.0.0 — 2026-12-27
 
 First release.

@@ -25,7 +25,7 @@ test("properties set before cdoc.js defines the elements are kept", async ({ pag
     t.store = { list: async () => [{ id: "a", data: { type: "p", text: "Before upgrade", order: 1 } }], subscribe: () => () => {}, set: async () => {}, delete: async () => {} };
     root.append(cb, searched, dr, t);
   });
-  await page.evaluate(() => import(new URL("/ui/1.0.0/cdoc.js", document.baseURI).href));
+  await page.evaluate(() => import(new URL("/ui/1.1.0/cdoc.js", document.baseURI).href));
   await page.waitForFunction(() => !!customElements.get("cdoc-text"));
   const state = await page.evaluate(() => {
     const [cb, searched] = document.querySelectorAll("cdoc-combobox") as any;
@@ -114,7 +114,7 @@ test("the new icons are in the sprite and draw", async ({ page }) => {
   await open(page);
   await mount(page, ["printer", "calendar", "phone", "map-pin", "mail"].map((n) => `<svg class="cdoc-i" data-icon="${n}"></svg>`).join(""));
   const sizes = await page.evaluate(async () => {
-    const { iconNames } = await import(new URL("/ui/1.0.0/cdoc.js", document.baseURI).href);
+    const { iconNames } = await import(new URL("/ui/1.1.0/cdoc.js", document.baseURI).href);
     await new Promise((r) => requestAnimationFrame(r));
     return { names: iconNames(), boxes: [...document.querySelectorAll("#root .cdoc-i use")].map((u) => { const b = (u as SVGGraphicsElement).getBBox(); return b.width > 10 && b.height > 10; }) };
   });

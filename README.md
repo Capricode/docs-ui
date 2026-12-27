@@ -13,8 +13,8 @@ no build step for the page, nothing to configure.
 Capricode Docs serves every released version at `/ui/<version>/`:
 
 ```html
-<link rel="stylesheet" href="/ui/1.0.0/cdoc.css">
-<script type="module" src="/ui/1.0.0/cdoc.js"></script>
+<link rel="stylesheet" href="/ui/1.1.0/cdoc.css">
+<script type="module" src="/ui/1.1.0/cdoc.js"></script>
 
 <body class="cdoc">
   <main class="cdoc-page">
@@ -36,18 +36,18 @@ with relative URLs.
 ### From a classic script
 
 The doc frame is sandboxed and its base URL is `about:blank`, so a bare
-`import("/ui/1.0.0/lm.js")` in a classic `<script>` fails ("Failed to
+`import("/ui/1.1.0/lm.js")` in a classic `<script>` fails ("Failed to
 resolve module specifier"). Make the URL absolute first:
 
 ```js
-const { bindText } = await import(new URL("/ui/1.0.0/lm.js", document.baseURI).href);
+const { bindText } = await import(new URL("/ui/1.1.0/lm.js", document.baseURI).href);
 ```
 
 A `<script type="module">` with a static import works as it is:
 
 ```html
 <script type="module">
-  import { bindText } from "/ui/1.0.0/lm.js";
+  import { bindText } from "/ui/1.1.0/lm.js";
 </script>
 ```
 
@@ -237,7 +237,7 @@ the one in flight and replaces any queued one); typing writes after 400 ms.
 
 - Attributes: `placeholder`, `label`, `empty` (text shown when read-only and
   empty), `readonly`, `collection` (the records' collection, for comments).
-- Properties: `store`, `pickImage` (`() => Promise<{ key }>`: turns on image
+- Properties: `store`, `presence` (other people's carets, below), `pickImage` (`() => Promise<{ key }>`: turns on image
   blocks), `imageUrl` (`ref → url`), `readOnly`, `records`, `isEmpty`;
   methods `focus()`, `refresh()`, `flush()` (send waiting writes now).
 - Events: `cdoc-change { records, empty }`, `cdoc-error { error, message }`.
@@ -245,10 +245,55 @@ the one in flight and replaces any queued one); typing writes after 400 ms.
   `lm.comments` (comments on a block or a selection) when they're there.
   `fromText("# Title\n- item")` makes blocks from plain text.
 
+#### Other people's carets (presence)
+
+Give a `<cdoc-text>` a presence adapter and it shows where the others are in
+it (a caret in their colour, their selection, their name for a moment) and
+tells them where you are. The adapter has lm.presence's shape:
+
+```js
+text.presence = {
+  set(patch),        // called with { cdocText: { collection, block, anchor, focus } } or { cdocText: null }
+  subscribe(cb),     // cb([{ id, name, color, state, mine }]) on every change; returns an unsubscribe
+  onFollow(cb),      // optional: cb(person) to keep their caret in view, cb(null) to stop
+};
+```
+
+- The editor only ever sets its own key, `cdocText`, while your caret or
+  selection is inside it (offsets in the block's text), and clears it when
+  you leave, unless another editor has taken over meanwhile. So several
+  editors on one page share one state, next to whatever else the page keeps
+  in it, provided the adapter merges patches by key: lm.js
+  `presenceAdapter()` does; `lm.presence` itself replaces the whole state.
+- It shows the people whose `state.cdocText.collection` is its own
+  `collection` attribute (required with presence; it warns without one).
+  Carets in blocks it doesn't have (yet) wait until the block arrives.
+- Sends are throttled (at most one per 80 ms, the last always goes); carets
+  follow edits, resizes and scrolling. No adapter: nothing changes.
+- The layer doesn't take part in layout or pointer events, is hidden in
+  print, and the name stays without fading when reduced motion is asked for.
+
+With the page runtime, `bindText` wires this up (`presence: false` to turn it
+off):
+
+```js
+import { bindText, setPresence } from "/ui/1.1.0/lm.js";
+
+bindText("#briefing", "briefing");   // carets in the briefing
+bindText("#terms", "terms");         // and in the terms, one shared state
+setPresence("cursor", { x, y });     // the page's own part, kept alongside
+```
+
+`lm.presence.set` replaces the viewer's whole state, so pages that use
+lm.presence for their own things as well must go through lm.js:
+`setPresence(key, value)` (null removes the part) or `presenceAdapter().set({ key: value })`.
+`presenceState()` returns the merged state as last sent.
+
 ### lm.js
 
 ```js
-import { recordStore, live, bindText } from "/ui/1.0.0/lm.js";
+import { recordStore, live, bindText } from "/ui/1.1.0/lm.js";
+// also: setPresence, presenceState, presenceAdapter (see "Other people's carets")
 
 bindText("#notes", "notes");            // store, comments, read-only for viewers, images from the doc's files
 text.store = recordStore("notes");      // or just the store
@@ -265,6 +310,7 @@ lm.db.collection("tasks").subscribe(draw);
 | `collection: string \| false` | The collection named for comment anchors (default: the one the blocks are in); `false`: no comments. |
 | `pickImage: boolean \| () => Promise<{ key }>` | Image blocks: `true` (default) picks from the doc's files with `lm.files.pick`, `false` turns them off, or your own picker. |
 | `imageUrl: (ref) => url` | Default from `lm.refs`. |
+| `presence: boolean` | Other people's carets through `lm.presence` (default `true`; off with `collection: false`). |
 
 It returns a binding: `binding.refresh()` asks `editable()` again (call it
 when the answer may have changed, e.g. after a quote's status changes);

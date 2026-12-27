@@ -153,7 +153,22 @@ interface CdocTextChangeDetail { records: CdocTextRecord[]; empty: boolean }
 interface CdocTextErrorDetail { error: unknown; message: string }
 
 /** <cdoc-text>: rich text in blocks (the Note template's editor). */
+/** Someone on the doc, as lm.presence.subscribe gives them. */
+interface CdocPresencePerson { id: string; name?: string; color?: string; state?: any; mine?: boolean }
+/** A <cdoc-text>'s part of the viewer's presence state, under the key "cdocText" (offsets in the block's text). */
+interface CdocTextPresencePart { collection: string; block: string; anchor: number; focus: number }
+/** Where a <cdoc-text> sends its caret and gets everyone's (lm.presence's shape; lm.js presenceAdapter() merges). */
+interface CdocTextPresence {
+  /** Called with only the element's own key: { cdocText: part } while its caret is inside it, { cdocText: null } when it leaves. */
+  set(patch: { cdocText: CdocTextPresencePart | null }): unknown;
+  subscribe(cb: (people: CdocPresencePerson[]) => void): (() => void) | void;
+  /** Following someone: their caret is kept in view; null stops. */
+  onFollow?(cb: (person: CdocPresencePerson | null) => void): (() => void) | void;
+}
+
 interface CdocText extends HTMLElement {
+  /** Other people's carets and selections, and ours to them. Needs the collection attribute. */
+  presence: CdocTextPresence | null;
   store: CdocTextStore | null;
   /** Lets the user choose a picture; without it there is no Image block. */
   pickImage: (() => Promise<{ key: string } | null | undefined>) | null;
@@ -212,6 +227,12 @@ declare module "*/lm.js" {
   export function recordStore(collection: string | { list(): Promise<{ id: string; data?: unknown }[]>; subscribe(cb: (records: { id: string; data?: unknown }[]) => void): unknown; set(id: string, data: unknown): Promise<unknown>; delete(id: string): Promise<unknown> }): CdocTextStore;
   /** Returns a function to call on every change: draws once per frame, but waits while the focus is in a text field inside root. */
   export function live(root: Element, draw: () => void): () => void;
+  /** Sets one part of the viewer's lm.presence state, keeping the others (null removes it). */
+  export function setPresence(key: string, value: unknown): void;
+  /** The merged presence state as last given to lm.presence. */
+  export function presenceState(): Record<string, unknown>;
+  /** lm.presence as an adapter that merges patches by key (one per page; what bindText gives each editor). */
+  export function presenceAdapter(): CdocTextPresence & { set(patch: Record<string, unknown>): void };
   export interface BindTextOptions {
     /** Whether the text may be edited now (e.g. not once a quote is accepted). Default: the viewer may edit the doc (lm.canEdit). Call the binding's refresh() when the answer changes. */
     editable?: () => boolean;
@@ -223,6 +244,8 @@ declare module "*/lm.js" {
     collection?: string | false;
     /** Image blocks: true (default) picks from the doc's files with lm.files.pick, false turns them off, or your own picker. */
     pickImage?: boolean | (() => Promise<{ key: string } | null | undefined>);
+    /** Other people's carets through lm.presence (default true; off with collection: false). */
+    presence?: boolean;
     /** The URL of a picture's reference; default from lm.refs. */
     imageUrl?: (ref: string) => string | null | undefined;
   }

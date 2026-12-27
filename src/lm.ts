@@ -2,11 +2,12 @@
 // page runtime (`lm`). Uses only its public API; nothing here is needed to
 // use cdoc.js.
 //
-//   import { recordStore, live, bindText } from "/ui/1.0.0/lm.js";
+//   import { recordStore, live, bindText } from "/ui/1.1.0/lm.js";
 //   text.store = recordStore("notes");            // or recordStore(lm.db.collection("notes"))
 //   const draw = live(main, render);              // draw again, but not while someone types
 //   lm.db.collection("tasks").subscribe(draw);
 import type { TextRecord, TextStore } from "./text/editor";
+import type { PresencePerson, TextPresenceAdapter } from "./text/presence";
 
 interface LmRecord { id: string; data?: unknown }
 interface LmCollection {
@@ -21,6 +22,11 @@ interface Lm {
   db: { collection(name: string): LmCollection };
   refs?: Record<string, { url?: string | null; missing?: boolean } | undefined> & { subscribe?: (cb: () => void) => () => void };
   files?: { pick?: (o: object) => Promise<{ key: string } | null> };
+  presence?: {
+    set(state: unknown): unknown;
+    subscribe(cb: (people: PresencePerson[]) => void): (() => void) | void;
+    onFollow?(cb: (person: PresencePerson | null) => void): (() => void) | void;
+  };
 }
 
 function runtime(): Lm {
@@ -41,6 +47,59 @@ export function recordStore(collection: string | LmCollection): TextStore {
     subscribe(cb) { const off = coll.subscribe((recs) => cb(toRecords(recs))); return typeof off === "function" ? off : () => {}; },
     set: (id, data) => coll.set(id, data),
     delete: (id) => coll.delete(id),
+  };
+}
+
+// ------------------------------------------------------------ presence
+// lm.presence.set replaces the viewer's whole state. Several editors (each
+// with its part) and the page's own things share it, so everything goes
+// through one state object here, merged by key.
+const shared: Record<string, unknown> = {};
+let sendQueued = false;
+
+function sendShared(): void {
+  if (sendQueued) return;
+  sendQueued = true;
+  // One set per task, however many parts changed in it.
+  queueMicrotask(() => {
+    sendQueued = false;
+    const p = (globalThis as { lm?: Lm }).lm?.presence;
+    if (!p) return;
+    void p.set(Object.keys(shared).length ? { ...shared } : null);
+  });
+}
+
+/**
+ * Sets one part of the viewer's presence state (lm.presence), keeping the
+ * others: setPresence("cursor", { x, y }); null or undefined removes the part.
+ * Pages that use lm.presence for their own things next to <cdoc-text> editors
+ * should go through this (or presenceAdapter()), not lm.presence.set.
+ */
+export function setPresence(key: string, value: unknown): void {
+  if (value == null) { if (!(key in shared)) return; delete shared[key]; }
+  else shared[key] = value;
+  sendShared();
+}
+
+/** The merged state as it was last given to lm.presence. */
+export function presenceState(): Record<string, unknown> {
+  return JSON.parse(JSON.stringify(shared));
+}
+
+/**
+ * lm.presence as an adapter that merges: set(patch) changes only the keys in
+ * the patch. What bindText gives each <cdoc-text>; pages can use it too.
+ */
+let adapter: (TextPresenceAdapter & { set(patch: Record<string, unknown>): void }) | null = null;
+export function presenceAdapter(): TextPresenceAdapter & { set(patch: Record<string, unknown>): void } {
+  const p = runtime().presence;
+  if (!p) throw new Error("cdoc lm.js: the page runtime has no lm.presence");
+  // One for the page: the editors sharing it know which of them published last.
+  if (adapter) return adapter;
+  return adapter = {
+    set(patch: Record<string, unknown>) { for (const [k, v] of Object.entries(patch || {})) setPresence(k, v); },
+    subscribe: (cb) => p.subscribe(cb),
+    onFollow: p.onFollow ? (cb) => p.onFollow!(cb) : undefined,
   };
 }
 
@@ -80,6 +139,7 @@ export function live(root: Element, draw: () => void): () => void {
 
 interface TextLike extends HTMLElement {
   store: TextStore | null;
+  presence: TextPresenceAdapter | null;
   readOnly: boolean;
   placeholder: string;
   label: string;
@@ -103,6 +163,8 @@ export interface BindTextOptions {
   pickImage?: boolean | (() => Promise<{ key: string } | null | undefined>);
   /** The URL of a picture's reference; default from lm.refs. */
   imageUrl?: (ref: string) => string | null | undefined;
+  /** Other people's carets (lm.presence through presenceAdapter()); false: none. Off with collection: false (editors are told apart by it). */
+  presence?: boolean;
 }
 
 /** What bindText returns: call it (or stop()) to stop following, refresh() to look at editable() and the pictures again. */
@@ -139,8 +201,10 @@ export function bindText(el: Element | string, collectionName: string, opts: Bin
   const refresh = () => { text.readOnly = !ready || !editable(); text.refresh(); };
   text.readOnly = true;
   text.store = recordStore(collectionName);
+  // Presence tells editors apart by their collection attribute (so not with collection: false).
+  if (opts.presence !== false && opts.collection !== false && lm.presence) text.presence = presenceAdapter();
   Promise.resolve(lm.ready).then(() => { ready = true; refresh(); });
   const off = lm.refs?.subscribe?.(() => text.refresh());
-  const stop = () => { if (typeof off === "function") off(); };
+  const stop = () => { if (typeof off === "function") off(); if (opts.presence !== false) text.presence = null; };
   return Object.assign(() => stop(), { stop, refresh });
 }
