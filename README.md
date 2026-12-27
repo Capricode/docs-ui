@@ -13,8 +13,8 @@ no build step for the page, nothing to configure.
 Capricode Docs serves every released version at `/ui/<version>/`:
 
 ```html
-<link rel="stylesheet" href="/ui/1.1.0/cdoc.css">
-<script type="module" src="/ui/1.1.0/cdoc.js"></script>
+<link rel="stylesheet" href="/ui/1.2.0/cdoc.css">
+<script type="module" src="/ui/1.2.0/cdoc.js"></script>
 
 <body class="cdoc">
   <main class="cdoc-page">
@@ -36,18 +36,18 @@ with relative URLs.
 ### From a classic script
 
 The doc frame is sandboxed and its base URL is `about:blank`, so a bare
-`import("/ui/1.1.0/lm.js")` in a classic `<script>` fails ("Failed to
+`import("/ui/1.2.0/lm.js")` in a classic `<script>` fails ("Failed to
 resolve module specifier"). Make the URL absolute first:
 
 ```js
-const { bindText } = await import(new URL("/ui/1.1.0/lm.js", document.baseURI).href);
+const { bindText } = await import(new URL("/ui/1.2.0/lm.js", document.baseURI).href);
 ```
 
 A `<script type="module">` with a static import works as it is:
 
 ```html
 <script type="module">
-  import { bindText } from "/ui/1.1.0/lm.js";
+  import { bindText } from "/ui/1.2.0/lm.js";
 </script>
 ```
 
@@ -216,7 +216,7 @@ A range of days (or one day with `single`) in a month view.
 ### `<cdoc-text>`
 
 Rich text in blocks, the Note template's editor: headings, lists, to-dos,
-quotes, callouts, code, dividers, images; "/" menu, Markdown shortcuts
+quotes, callouts, code, dividers, images, tables; "/" menu, Markdown shortcuts
 ("- ", "1. ", "[] ", "# ", `**bold**`, …), formatting bubble, block menu,
 drag to move, paste, a writing toolbar on touch screens.
 
@@ -232,7 +232,7 @@ text.store = {
 ```
 
 `data` is `{ type, text, order, indent?, checked?, ref? }` (`text` is inline
-HTML). Writes to one block go out one at a time (a newer change waits for
+HTML), or a table (below). Writes to one block go out one at a time (a newer change waits for
 the one in flight and replaces any queued one); typing writes after 400 ms.
 
 - Attributes: `placeholder`, `label`, `empty` (text shown when read-only and
@@ -245,6 +245,44 @@ the one in flight and replaces any queued one); typing writes after 400 ms.
   `lm.comments` (comments on a block or a selection) when they're there.
   `fromText("# Title\n- item")` makes blocks from plain text.
 
+#### Tables
+
+"Table" in the "/" menu adds a 3×3 table; `|Name|Role|` and Enter in a
+paragraph turns it into a table with that row. A table is one block:
+
+```js
+{
+  type: "table", order,
+  rows: { r7k2qa: { order: 1024 }, m3p9xd: { order: 2048 } },   // maps with orders, never arrays
+  cols: { c4tz1b: { order: 1024, width: 220 }, h8wq0e: { order: 2048 } },   // width in px, when set
+  cells: { "r7k2qa:c4tz1b": "Name", "m3p9xd:c4tz1b": "<b>Lea</b>" },   // "<row>:<col>" → inline HTML; missing = empty
+  header: true,   // optional: the first row is a header row
+}
+```
+
+- Each cell is a text box: inline formatting, the bubble and comments work
+  there (no blocks inside). Tab and Shift+Tab go cell to cell (Tab in the
+  last cell adds a row), Enter is a line break, arrows go row to row and
+  out of the table at its edges; Backspace in the first cell of an empty
+  table turns it back into a paragraph.
+- Rows and columns: handles on hover (insert, move, delete), and in the
+  focused cell a menu button (also Shift+F10 or the context-menu key; on
+  touch screens the only one) with the row and column actions, "Header row",
+  a comment on the cell and "Delete table". Drag a column border to set its
+  width; double-click it to go back to the default.
+- Paste: an HTML table (Excel, Google Sheets, the web) or tab-separated text
+  with two columns or more becomes a table block; pasted into a cell, the
+  cells fill the grid from there, adding rows and columns. Drag across cells
+  (or Shift+click) to choose some: copy gives an HTML table and TSV, cut and
+  Delete empty them.
+- A cell edit writes the whole block (one write per block in flight, 400 ms
+  after typing, as text blocks). A change from the store draws the table
+  again without touching the cell you are typing in.
+- Comments anchor at a cell: `data-lm-comment="<collection>/<id>/cells/<row>:<col>"`.
+- Read-only and print show the table with borders and no handles; the header
+  row repeats on every printed page. On a phone the table scrolls sideways
+  inside its block.
+
 #### Other people's carets (presence)
 
 Give a `<cdoc-text>` a presence adapter and it shows where the others are in
@@ -253,7 +291,7 @@ tells them where you are. The adapter has lm.presence's shape:
 
 ```js
 text.presence = {
-  set(patch),        // called with { cdocText: { collection, block, anchor, focus } } or { cdocText: null }
+  set(patch),        // called with { cdocText: { collection, block, anchor, focus, cell?, empty? } } or { cdocText: null }
   subscribe(cb),     // cb([{ id, name, color, state, mine }]) on every change; returns an unsubscribe
   onFollow(cb),      // optional: cb(person) to keep their caret in view, cb(null) to stop
 };
@@ -268,6 +306,11 @@ text.presence = {
 - It shows the people whose `state.cdocText.collection` is its own
   `collection` attribute (required with presence; it warns without one).
   Carets in blocks it doesn't have (yet) wait until the block arrives.
+  In a table, `cell` is `"<row>:<col>"` and the offsets are in that cell.
+  Two empty editors each show a placeholder block of their own (unsaved,
+  ids that differ): a part sent from one has `empty: true`, and the caret of
+  someone whose block is unknown shows at the start of our placeholder
+  while we have no records.
 - Sends are throttled (at most one per 80 ms, the last always goes); carets
   follow edits, resizes and scrolling. No adapter: nothing changes.
 - The layer doesn't take part in layout or pointer events, is hidden in
@@ -277,7 +320,7 @@ With the page runtime, `bindText` wires this up (`presence: false` to turn it
 off):
 
 ```js
-import { bindText, setPresence } from "/ui/1.1.0/lm.js";
+import { bindText, setPresence } from "/ui/1.2.0/lm.js";
 
 bindText("#briefing", "briefing");   // carets in the briefing
 bindText("#terms", "terms");         // and in the terms, one shared state
@@ -292,7 +335,7 @@ lm.presence for their own things as well must go through lm.js:
 ### lm.js
 
 ```js
-import { recordStore, live, bindText } from "/ui/1.1.0/lm.js";
+import { recordStore, live, bindText } from "/ui/1.2.0/lm.js";
 // also: setPresence, presenceState, presenceAdapter (see "Other people's carets")
 
 bindText("#notes", "notes");            // store, comments, read-only for viewers, images from the doc's files

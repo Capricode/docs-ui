@@ -6,7 +6,7 @@ import { expect, mount, open } from "./helpers";
 async function withStore(page: Page, text: string, attrs = ""): Promise<void> {
   await mount(page, `<cdoc-text label="Notes" ${attrs}></cdoc-text>`);
   await page.evaluate(async (initial) => {
-    const { fromText } = await import("/ui/1.1.0/cdoc.js" as string);
+    const { fromText } = await import("/ui/1.2.0/cdoc.js" as string);
     const recs = new Map<string, unknown>((fromText(initial) as unknown[]).map((d, i) => ["s" + i, d]));
     const subs = new Set<(r: unknown[]) => void>();
     const all = () => [...recs].map(([id, data]) => ({ id, data }));
@@ -158,4 +158,12 @@ test("several changes to one block while a write is in flight: one write at a ti
   expect(overlap).toBe(0);
   expect(log.map((e: unknown[]) => e[3])).toEqual(["one", "three"]); // "two" was replaced before it went out
   expect(await blocks(page)).toEqual([["p", "three"]]);
+});
+
+test("a block moves by dragging its handle", async ({ page }) => {
+  await withStore(page, "One\nTwo\nThree");
+  const blocks = page.locator("cdoc-text .cdoc-blk");
+  await blocks.nth(2).hover();
+  await page.locator("cdoc-text .cdoc-blk").nth(2).locator(".cdoc-blk-handle").dragTo(blocks.nth(0), { targetPosition: { x: 40, y: 2 } });
+  await expect(page.locator("cdoc-text .cdoc-blk-content")).toHaveText(["Three", "One", "Two"]);
 });

@@ -124,10 +124,10 @@ cdoc-text .cdoc-text-tail { min-height: 1.6rem; cursor: text; }
 cdoc-text .cdoc-text-empty { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); }
 cdoc-text .cdoc-blk { position: relative; display: flex; align-items: flex-start; gap: .35rem; margin: 1px 0; padding-left: calc(var(--indent, 0) * var(--cdoc-indent-step)); }
 cdoc-text .cdoc-blk-content { flex: 1; min-width: 0; min-height: 1.6em; padding: 2px; outline: none; white-space: pre-wrap; overflow-wrap: anywhere; caret-color: var(--color-accent); }
-cdoc-text .cdoc-blk-content::selection, cdoc-text .cdoc-blk-content ::selection { background: var(--color-selection); }
+cdoc-text .cdoc-blk-content::selection, cdoc-text .cdoc-blk-content ::selection, cdoc-text .cdoc-text-cell::selection, cdoc-text .cdoc-text-cell ::selection { background: var(--color-selection); }
 cdoc-text .cdoc-blk-content:empty::before { content: attr(data-placeholder); color: var(--color-text-faint); pointer-events: none; }
 cdoc-text .cdoc-blk[data-type="p"]:not(:focus-within) .cdoc-blk-content:empty::before { content: ""; }
-cdoc-text .cdoc-text-blocks.cdoc-blk-lonely .cdoc-blk[data-type="p"] .cdoc-blk-content:empty::before { content: attr(data-placeholder); }
+cdoc-text .cdoc-text-blocks.cdoc-text-lonely .cdoc-blk[data-type="p"] .cdoc-blk-content:empty::before { content: attr(data-placeholder); }
 cdoc-text[data-readonly] .cdoc-blk-content:empty::before { content: "" !important; }
 cdoc-text .cdoc-blk[data-type="h1"] { margin-top: 1.1rem; }
 cdoc-text .cdoc-blk[data-type="h1"] .cdoc-blk-content { font-size: 1.5rem; font-weight: var(--weight-bold); line-height: 1.25; letter-spacing: -.015em; }
@@ -155,12 +155,12 @@ cdoc-text .cdoc-blk[data-type="divider"] .cdoc-blk-content::after { content: "";
 cdoc-text .cdoc-blk[data-type="image"] .cdoc-blk-content { padding: .3rem 0; }
 cdoc-text .cdoc-blk[data-type="image"] img { display: block; max-width: 100%; border-radius: var(--radius-xs); }
 cdoc-text .cdoc-blk .cdoc-blk-missing { padding: 1.2rem; border-radius: var(--radius-sm); background: var(--color-surface-sunk); color: var(--color-text-muted); font-size: var(--text-sm); text-align: center; }
-cdoc-text .cdoc-blk-content a { color: inherit; text-decoration: underline; text-decoration-color: var(--color-text-faint); text-underline-offset: 2px; cursor: pointer; }
-@media (hover: hover) { cdoc-text .cdoc-blk-content a:hover { text-decoration-color: var(--color-accent); } }
-cdoc-text .cdoc-blk-content code { padding: .12em .32em; border-radius: var(--radius-xs); background: var(--color-surface-sunk); color: var(--color-accent-text); font: .86em var(--font-mono); }
+cdoc-text :is(.cdoc-blk-content, .cdoc-text-cell) a { color: inherit; text-decoration: underline; text-decoration-color: var(--color-text-faint); text-underline-offset: 2px; cursor: pointer; }
+@media (hover: hover) { cdoc-text :is(.cdoc-blk-content, .cdoc-text-cell) a:hover { text-decoration-color: var(--color-accent); } }
+cdoc-text :is(.cdoc-blk-content, .cdoc-text-cell) code { padding: .12em .32em; border-radius: var(--radius-xs); background: var(--color-surface-sunk); color: var(--color-accent-text); font: .86em var(--font-mono); }
 cdoc-text .cdoc-blk[data-type="code"] .cdoc-blk-content code { padding: 0; background: none; color: inherit; font-size: inherit; }
-cdoc-text .cdoc-blk-content mark { border-radius: 2px; background: var(--color-highlight); color: inherit; }
-cdoc-text .cdoc-blk-content b { font-weight: var(--weight-bold); }
+cdoc-text :is(.cdoc-blk-content, .cdoc-text-cell) mark { border-radius: 2px; background: var(--color-highlight); color: inherit; }
+cdoc-text :is(.cdoc-blk-content, .cdoc-text-cell) b { font-weight: var(--weight-bold); }
 /* Gutter: add a block, drag it, or open its menu. */
 cdoc-text .cdoc-blk-gutter { position: absolute; top: 2px; left: calc(var(--indent, 0) * var(--cdoc-indent-step) - 2.6rem); display: flex; opacity: 0; transition: opacity var(--duration-fast); }
 cdoc-text .cdoc-blk[data-type="h1"] .cdoc-blk-gutter { top: .3rem; }
@@ -174,6 +174,35 @@ cdoc-text .cdoc-blk-gutter .cdoc-blk-handle { cursor: grab; font-size: 12px; let
 cdoc-text .cdoc-blk.cdoc-blk-dragging { opacity: .35; }
 cdoc-text .cdoc-blk-drop { position: absolute; left: 0; right: 0; height: 3px; border-radius: 2px; background: var(--color-accent); opacity: .6; pointer-events: none; }
 /* Other people: their caret, selection and name, over the text (no layout, no pointer). */
+/* Tables: a sideways scroller of their own (never the page), borders from the tokens. */
+cdoc-text .cdoc-blk[data-type="table"] { margin: 6px 0; }
+cdoc-text .cdoc-blk[data-type="table"] .cdoc-blk-gutter { top: .55rem; }
+cdoc-text .cdoc-text-table-wrap { flex: 1; min-width: 0; max-width: 100%; overflow-x: auto; overflow-y: hidden; padding: 12px 0 4px 16px; margin-left: -16px; overscroll-behavior-x: contain; }
+cdoc-text[data-readonly] .cdoc-text-table-wrap { padding: 2px 0; margin-left: 0; }
+cdoc-text .cdoc-text-table-wrap:focus-visible { outline: 2px solid var(--color-focus, var(--color-accent)); outline-offset: 2px; }
+cdoc-text .cdoc-text-table { table-layout: fixed; border-collapse: collapse; border-spacing: 0; margin: 0; font-size: inherit; line-height: var(--leading-normal); }
+cdoc-text .cdoc-text-td { position: relative; padding: 0; border: 1px solid var(--color-border-strong); background: var(--color-surface); color: var(--color-text); font-weight: var(--weight-regular); text-align: left; vertical-align: top; }
+cdoc-text thead .cdoc-text-td { background: var(--color-surface-sunk); font-weight: var(--weight-semibold); }
+cdoc-text .cdoc-text-cell { min-height: 1.5em; padding: 6px 9px; outline: none; white-space: pre-wrap; overflow-wrap: anywhere; caret-color: var(--color-accent); }
+cdoc-text .cdoc-text-td:focus-within { box-shadow: inset 0 0 0 2px var(--color-accent); }
+cdoc-text .cdoc-text-td.cdoc-text-cell-sel { background: var(--color-selection); }
+cdoc-text .cdoc-text-td.cdoc-text-cell-sel .cdoc-text-cell ::selection { background: transparent; }
+cdoc-text .cdoc-text-table-colh, cdoc-text .cdoc-text-table-rowh, cdoc-text .cdoc-text-cell-menu { position: absolute; z-index: 1; display: grid; place-items: center; min-height: 0; margin: 0; padding: 0; border: 1px solid var(--color-border-strong); border-radius: var(--radius-xs); background: var(--color-surface); color: var(--color-text-muted); font: 12px/1 var(--font-sans); cursor: pointer; opacity: 0; transition: opacity var(--duration-fast); }
+cdoc-text .cdoc-text-table-colh { top: -11px; left: 50%; width: 22px; height: 14px; transform: translateX(-50%); }
+cdoc-text .cdoc-text-table-rowh { top: 50%; left: -13px; width: 14px; height: 22px; transform: translateY(-50%); }
+cdoc-text .cdoc-text-cell-menu { top: 4px; right: 4px; width: 20px; height: 20px; }
+cdoc-text .cdoc-text-table-colh svg { width: 16px; height: 8px; fill: currentColor; }
+cdoc-text .cdoc-text-table-rowh svg { width: 8px; height: 16px; fill: currentColor; }
+cdoc-text .cdoc-text-cell-menu svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+cdoc-text .cdoc-text-table-colh.cdoc-text-on, cdoc-text tr:hover .cdoc-text-table-rowh, cdoc-text tr:focus-within .cdoc-text-table-rowh, cdoc-text .cdoc-text-td:focus-within .cdoc-text-cell-menu { opacity: 1; }
+@media (hover: hover) {
+  cdoc-text .cdoc-text-table-colh:hover, cdoc-text .cdoc-text-table-rowh:hover, cdoc-text .cdoc-text-cell-menu:hover { background: var(--color-hover); color: var(--color-text); }
+}
+cdoc-text .cdoc-text-col-resize { position: absolute; top: 0; right: -4px; bottom: 0; z-index: 2; width: 7px; cursor: col-resize; touch-action: none; }
+cdoc-text .cdoc-text-col-resize::after { content: ""; position: absolute; top: 0; bottom: 0; left: 3px; width: 2px; background: var(--color-accent); opacity: 0; }
+cdoc-text .cdoc-text-col-resize:hover::after, cdoc-text .cdoc-text-resizing .cdoc-text-col-resize:active::after { opacity: .7; }
+cdoc-text .cdoc-text-resizing { cursor: col-resize; user-select: none; }
+
 cdoc-text .cdoc-text-people { position: absolute; inset: 0; z-index: 1; overflow: visible; pointer-events: none; user-select: none; -webkit-user-select: none; }
 cdoc-text .cdoc-text-who { --cdoc-who: var(--color-accent); }
 cdoc-text .cdoc-text-who-sel { position: absolute; border-radius: 2px; background: color-mix(in srgb, var(--cdoc-who) 22%, transparent); }
@@ -231,8 +260,17 @@ body.cdoc-text-writing { padding-top: 51px; }
   cdoc-text .cdoc-blk:focus-within .cdoc-blk-gutter, cdoc-text .cdoc-blk-gutter:focus-within { opacity: 1; }
   cdoc-text .cdoc-blk-gutter { left: calc(var(--indent, 0) * var(--cdoc-indent-step) - 1.9rem); }
   cdoc-text .cdoc-blk-gutter button { width: 1.75rem; height: 1.75rem; }
+  /* No hover: the focused cell's menu button (bigger) instead of the handles. */
+  cdoc-text .cdoc-text-table-colh, cdoc-text .cdoc-text-table-rowh, cdoc-text .cdoc-text-col-resize { display: none; }
+  cdoc-text .cdoc-text-cell-menu { top: 2px; right: 2px; width: 28px; height: 28px; }
 }
 @media print {
   cdoc-text { padding-left: 0; }
   cdoc-text .cdoc-blk-gutter, cdoc-text .cdoc-text-tail, cdoc-text .cdoc-text-people, .cdoc-text-menu, .cdoc-text-bubble, .cdoc-text-writebar { display: none !important; }
+  cdoc-text .cdoc-text-table-colh, cdoc-text .cdoc-text-table-rowh, cdoc-text .cdoc-text-cell-menu, cdoc-text .cdoc-text-col-resize { display: none !important; }
+  cdoc-text .cdoc-text-table-wrap { overflow: visible; padding: 0; margin: 0; }
+  cdoc-text .cdoc-text-table { max-width: 100%; }
+  cdoc-text .cdoc-text-td { border-color: #888; background: none; box-shadow: none !important; }
+  cdoc-text thead { display: table-header-group; }
+  cdoc-text .cdoc-text-table tr { break-inside: avoid; }
 }

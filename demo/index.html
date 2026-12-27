@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>cdoc 1.1.0: every part</title>
-  <link rel="stylesheet" href="/ui/1.1.0/cdoc.css">
-  <script type="module" src="/ui/1.1.0/cdoc.js"></script>
+  <title>cdoc 1.2.0: every part</title>
+  <link rel="stylesheet" href="/ui/1.2.0/cdoc.css">
+  <script type="module" src="/ui/1.2.0/cdoc.js"></script>
   <style>
     /* Demo page only. */
     .demo-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
@@ -36,7 +36,7 @@
   <main class="cdoc-page">
     <header class="cdoc-head">
       <div>
-        <h1>cdoc 1.1.0</h1>
+        <h1>cdoc 1.2.0</h1>
         <p>Styles and components for Capricode Docs doc pages: every part on one page.</p>
       </div>
       <div class="cdoc-seg" role="radiogroup" aria-label="Theme" id="theme">
@@ -326,7 +326,7 @@
         </aside>
       </div>
       <h3>Other people (presence)</h3>
-      <p class="cdoc-muted">Two editors share one fake presence adapter: Lea has a selection in the briefing above, Tim is in the crew notes below. Click into either text: what this viewer would send shows on the right.</p>
+      <p class="cdoc-muted">Two editors share one fake presence adapter: Lea has a selection in the briefing above, Tim is in the crew notes below (with a crew table: Tab moves cell to cell, the cell's ⌄ button or Shift+F10 opens the row and column menu). Click into either text: what this viewer would send shows on the right.</p>
       <div class="cdoc-sidebar">
         <cdoc-text id="text-2" label="Crew notes" collection="crew-notes"></cdoc-text>
         <aside class="cdoc-stack tight">
@@ -349,7 +349,7 @@
   </main>
 
   <script type="module">
-    import { iconNames, fromText } from "/ui/1.1.0/cdoc.js";
+    import { iconNames, fromText } from "/ui/1.2.0/cdoc.js";
 
     // Theme
     document.getElementById("theme").addEventListener("change", (e) => {
@@ -444,7 +444,19 @@
     const log = document.getElementById("text-log");
     text.addEventListener("cdoc-change", () => { log.textContent = store.log.slice(-6).map(([op, id, d]) => `${op} ${id}${d ? " " + d.type + " " + JSON.stringify(d.text || "") : ""}`).join("\n"); });
     // Presence: a fake adapter with two other people (lm.presence's shape).
-    const crewNotes = memoryStore(fromText("Call time 6:30 at the arena.\nTim brings the spare batteries.\nLunch at 12:00 in the press room."));
+    // A table block: rows and columns are maps with orders, cells keyed "<rowId>:<colId>".
+    const crewTable = {
+      type: "table", order: 4096, header: true,
+      rows: { h: { order: 1 }, r1: { order: 2 }, r2: { order: 3 }, r3: { order: 4 } },
+      cols: { name: { order: 1, width: 150 }, role: { order: 2, width: 170 }, call: { order: 3, width: 110 }, phone: { order: 4 } },
+      cells: {
+        "h:name": "Name", "h:role": "Role", "h:call": "Call time", "h:phone": "Phone",
+        "r1:name": "Lea Steiner", "r1:role": "Camera 1 (north)", "r1:call": "6:30", "r1:phone": "+41 79 555 01 12",
+        "r2:name": "Tim Keller", "r2:role": "Sound, <b>spare batteries</b>", "r2:call": "6:30", "r2:phone": "+41 79 555 01 34",
+        "r3:name": "Anna Frei", "r3:role": "Producer", "r3:call": "7:00", "r3:phone": "+41 79 555 01 56",
+      },
+    };
+    const crewNotes = memoryStore([...fromText("Call time 6:30 at the arena.\nTim brings the spare batteries.\nLunch at 12:00 in the press room."), crewTable]);
     const text2 = document.getElementById("text-2");
     text2.store = crewNotes;
     const presenceLog = document.getElementById("presence-log");

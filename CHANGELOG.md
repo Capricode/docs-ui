@@ -3,6 +3,31 @@
 All notable changes to cdoc. Versions follow semantic versioning; a released
 version never changes (pages link `/ui/<version>/`).
 
+## 1.2.0 — 2026-12-27
+
+- **Tables in `<cdoc-text>`**: a block `{ type: "table", order, rows, cols,
+  cells, header? }` (rows and columns are maps with fractional orders,
+  cells keyed `"<rowId>:<colId>"` with inline HTML). "Table" in the "/"
+  menu (3×3) and `|a|b|` + Enter; each cell a text box with inline
+  formatting, Tab / Shift+Tab, arrows in and out, Enter for a line break;
+  row and column handles and the focused cell's menu button (Shift+F10):
+  insert, move, delete, "Header row"; column widths by dragging a border
+  (double-click resets); paste of HTML tables and TSV as a table block or
+  into the grid from a cell; copy of chosen cells as an HTML table and TSV;
+  comments per cell (`…/cells/<row>:<col>`); read-only, print (header
+  repeated on each page) and sideways scrolling on phones.
+- **Presence**: in a table the part has `cell` (offsets in that cell) and
+  carets draw inside cells. Empty editors: a part sent from the placeholder
+  block says `empty: true`, and a caret in a block we don't know shows at
+  the start of our own placeholder while we have no records (two empty
+  editors each make up their own block id).
+- Fixes: dragging a block by its handle (the handle's class had been
+  renamed in 1.0.0, so drag never started); the placeholder of a lone empty
+  block shows without focus again (same rename).
+- Types: `CdocTextBlock` is `CdocTextTextBlock | CdocTextTableBlock`;
+  `CdocTextPresencePart` has `cell?` and `empty?`.
+- Demo: a crew table in the crew notes.
+
 ## 1.1.0 — 2026-12-27
 
 - **Other people's carets in `<cdoc-text>`** (the Note template's presence,

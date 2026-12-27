@@ -319,8 +319,8 @@
   "cdoc-text": {
     "class": "CdocText",
     "module": "src/text/editor.ts",
-    "summary": "Rich text in blocks (the Note template's editor): block types, “/” menu, Markdown shortcuts, formatting bubble, block menu, drag, paste, touch toolbar, comment anchors.",
-    "description": "One record per block in a store: `el.store = { list(), subscribe(cb), set(id, data), delete(id) }` with records `{ type, text, order, indent?, checked?, ref? }` (lm.js `recordStore(collection)` makes one from lm.db). Writes go one per block at a time, typed text after a 400 ms pause.",
+    "summary": "Rich text in blocks (the Note template's editor): block types, “/” menu, Markdown shortcuts, formatting bubble, block menu, drag, paste, touch toolbar, comment anchors, tables.",
+    "description": "One record per block in a store: `el.store = { list(), subscribe(cb), set(id, data), delete(id) }` with records `{ type, text, order, indent?, checked?, ref? }` or tables `{ type: \"table\", order, rows, cols, cells, header? }` (lm.js `recordStore(collection)` makes one from lm.db). Writes go one per block at a time, typed text after a 400 ms pause.",
     "attributes": [
       {
         "name": "placeholder",

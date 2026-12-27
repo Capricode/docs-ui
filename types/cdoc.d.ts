@@ -127,7 +127,8 @@ interface CdocDateRangeEventMap extends HTMLElementEventMap {
 declare var CdocDateRange: { prototype: CdocDateRange; new (): CdocDateRange };
 
 /** One block of a <cdoc-text>. */
-interface CdocTextBlock {
+/** A text block (every type but "table"). */
+interface CdocTextTextBlock {
   /** p, h1, h2, h3, bullet, numbered, todo, quote, callout, code, divider, image */
   type: "p" | "h1" | "h2" | "h3" | "bullet" | "numbered" | "todo" | "quote" | "callout" | "code" | "divider" | "image" | (string & {});
   /** Inline HTML (b, i, u, s, code, a, br, mark); plain text in code blocks. */
@@ -140,6 +141,24 @@ interface CdocTextBlock {
   /** Image blocks: the picture's reference (pickImage's `key`). */
   ref?: string;
 }
+/**
+ * A table block. Rows and columns are maps with fractional orders (like
+ * blocks, never arrays); ids are short and random. A missing cell is empty.
+ */
+interface CdocTextTableBlock {
+  type: "table";
+  order?: number;
+  rows: Record<string, { order: number }>;
+  /** `width` in px when someone set it (dragging the border); otherwise the default. */
+  cols: Record<string, { order: number; width?: number }>;
+  /** "<rowId>:<colId>" → inline HTML (the text blocks' allow-list). */
+  cells: Record<string, string>;
+  /** The first row is a header row (a thead: repeated on printed pages). */
+  header?: true;
+  text?: undefined;
+}
+/** One record of a <cdoc-text>: a text block or a table block (tell them apart by `type === "table"`). */
+type CdocTextBlock = CdocTextTextBlock | CdocTextTableBlock;
 interface CdocTextRecord { id: string; data: CdocTextBlock }
 /** Where a <cdoc-text> keeps its blocks; lm.js recordStore(collection) makes one from lm.db. */
 interface CdocTextStore {
@@ -155,8 +174,17 @@ interface CdocTextErrorDetail { error: unknown; message: string }
 /** <cdoc-text>: rich text in blocks (the Note template's editor). */
 /** Someone on the doc, as lm.presence.subscribe gives them. */
 interface CdocPresencePerson { id: string; name?: string; color?: string; state?: any; mine?: boolean }
-/** A <cdoc-text>'s part of the viewer's presence state, under the key "cdocText" (offsets in the block's text). */
-interface CdocTextPresencePart { collection: string; block: string; anchor: number; focus: number }
+/** A <cdoc-text>'s part of the viewer's presence state, under the key "cdocText" (offsets in the block's text, or in the cell's). */
+interface CdocTextPresencePart {
+  collection: string;
+  block: string;
+  anchor: number;
+  focus: number;
+  /** In a table block: the cell, "<rowId>:<colId>". */
+  cell?: string;
+  /** Sent from the placeholder block of an empty editor (an unsaved block whose id only this viewer knows); others draw it in their own empty editor. */
+  empty?: true;
+}
 /** Where a <cdoc-text> sends its caret and gets everyone's (lm.presence's shape; lm.js presenceAdapter() merges). */
 interface CdocTextPresence {
   /** Called with only the element's own key: { cdocText: part } while its caret is inside it, { cdocText: null } when it leaves. */

@@ -126,7 +126,7 @@ test("lm.js: two bound editors and the page's own part merge into one lm.presenc
     const subs = new Set<(l: unknown[]) => void>();
     const coll = (name: string) => ({ list: async () => (name === "notes" ? [{ id: "a", data: { type: "p", text: "Load-in through gate 3", order: 1 } }] : [{ id: "t1", data: { type: "p", text: "Payment within 30 days.", order: 1 } }]), subscribe: () => () => {}, set: async () => {}, delete: async () => {} });
     w.lm = { ready: Promise.resolve(), canEdit: true, db: { collection: coll }, refs: {}, presence: { set: (s: unknown) => w.states.push(JSON.parse(JSON.stringify(s))), subscribe: (cb: any) => { subs.add(cb); return () => subs.delete(cb); } } };
-    const { bindText, setPresence } = await import(new URL("/ui/1.1.0/lm.js", document.baseURI).href);
+    const { bindText, setPresence } = await import(new URL("/ui/1.2.0/lm.js", document.baseURI).href);
     setPresence("cursor", { x: 10, y: 20 });
     bindText("#notes", "notes");
     bindText("#terms", "terms");
@@ -140,7 +140,7 @@ test("lm.js: two bound editors and the page's own part merge into one lm.presenc
   await expect.poll(() => page.evaluate(() => (window as any).states.at(-1))).toEqual({ cursor: { x: 10, y: 20 }, cdocText: { collection: "terms", block: "t1", anchor: 23, focus: 23 } });
   await page.waitForTimeout(150);
   expect(await page.evaluate(() => (window as any).states.at(-1).cdocText.collection)).toBe("terms");
-  await page.evaluate(async () => (await import(new URL("/ui/1.1.0/lm.js", document.baseURI).href)).setPresence("cursor", { x: 11, y: 20 }));
+  await page.evaluate(async () => (await import(new URL("/ui/1.2.0/lm.js", document.baseURI).href)).setPresence("cursor", { x: 11, y: 20 }));
   await page.locator("#out").click();
   await expect.poll(() => page.evaluate(() => (window as any).states.at(-1))).toEqual({ cursor: { x: 11, y: 20 } });
 });
@@ -175,4 +175,42 @@ test("no adapter: no layer; print hides it; presence without collection warns", 
   await page.emulateMedia({ media: "screen" });
   await page.evaluate(() => { const t = document.createElement("cdoc-text") as any; document.getElementById("root")!.append(t); t.presence = (window as any).fake; });
   await expect.poll(() => warnings.some((w) => w.includes("presence needs the collection attribute"))).toBe(true);
+});
+
+test("empty editors: someone's caret in their placeholder block shows in ours; ours says empty", async ({ page }) => {
+  await mount(page, `<cdoc-text id="blank" collection="crew" label="Crew"></cdoc-text>`);
+  await page.evaluate(() => {
+    const w = window as any;
+    const subs = new Set<(l: unknown[]) => void>();
+    w.sets = [];
+    w.fake = {
+      set(patch: unknown) { w.sets.push(JSON.parse(JSON.stringify(patch))); },
+      subscribe(cb: (l: unknown[]) => void) { subs.add(cb); return () => subs.delete(cb); },
+      emit(list: unknown[]) { subs.forEach((cb) => cb(list)); },
+    };
+    const el = document.getElementById("blank") as any;
+    el.store = { list: async () => [], subscribe: () => () => {}, set: async () => {}, delete: async () => {} };
+    el.presence = w.fake;
+  });
+  await expect(page.locator("#blank .cdoc-blk")).toHaveCount(1);
+  // Theirs: a block id made up on their side, unknown here.
+  await page.evaluate(() => (window as any).fake.emit([{ id: "eva", name: "Eva", color: "#be123c", state: { cdocText: { collection: "crew", block: "b-theirs", anchor: 0, focus: 0, empty: true } } }]));
+  await expect(page.locator("#blank .cdoc-text-who")).toHaveCount(1);
+  const { bar, box } = await page.evaluate(() => ({
+    bar: document.querySelector("#blank .cdoc-text-who-bar")!.getBoundingClientRect().toJSON(),
+    box: document.querySelector("#blank .cdoc-blk-content")!.getBoundingClientRect().toJSON(),
+  }));
+  expect(bar.left).toBeGreaterThanOrEqual(box.left - 1);
+  expect(bar.left).toBeLessThan(box.left + 8);
+  expect(Math.abs(bar.top - box.top)).toBeLessThan(6);
+  // Ours: published with empty: true from the placeholder block.
+  await page.locator("#blank .cdoc-blk-content").click();
+  await expect.poll(() => page.evaluate(() => (window as any).sets.at(-1)?.cdocText)).toMatchObject({ collection: "crew", anchor: 0, focus: 0, empty: true });
+  // Once there are records, an unknown block is just not here (yet).
+  await page.keyboard.type("Hi");
+  await page.evaluate(() => (document.getElementById("blank") as any).flush());
+  await page.evaluate(() => { const el = document.getElementById("blank") as any; el.store = { list: async () => [{ id: "x1", data: { type: "p", text: "Hi", order: 1 } }], subscribe: () => () => {}, set: async () => {}, delete: async () => {} }; });
+  await expect(page.locator("#blank .cdoc-blk-content")).toHaveText("Hi");
+  await page.evaluate(() => (window as any).fake.emit([{ id: "eva", name: "Eva", state: { cdocText: { collection: "crew", block: "b-theirs", anchor: 0, focus: 0, empty: true } } }]));
+  await expect(page.locator("#blank .cdoc-text-who")).toHaveCount(0);
 });

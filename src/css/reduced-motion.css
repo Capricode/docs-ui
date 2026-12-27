@@ -1,4 +1,4 @@
 @media (prefers-reduced-motion: reduce) {
   .cdoc-dialog, .cdoc-dialog::backdrop, .cdoc-menu, .cdoc-switch, .cdoc-switch::before, .cdoc-details > summary::before,
-  cdoc-combobox *, cdoc-date-range *, cdoc-text .cdoc-blk-gutter { transition: none !important; animation: none !important; }
+  cdoc-combobox *, cdoc-date-range *, cdoc-text .cdoc-blk-gutter, cdoc-text .cdoc-text-td > button { transition: none !important; animation: none !important; }
 }

@@ -12,7 +12,16 @@
 import { pointAt, rangeOf } from "./html";
 
 export interface PresencePerson { id: string; name?: string; color?: string; state?: unknown; mine?: boolean }
-export interface TextPresencePart { collection: string; block: string; anchor: number; focus: number }
+export interface TextPresencePart {
+  collection: string;
+  block: string;
+  anchor: number;
+  focus: number;
+  /** In a table block: the cell ("<rowId>:<colId>"); offsets are in that cell's text. */
+  cell?: string;
+  /** Published from the empty editor's placeholder block (an unsaved block with an id of this client's own). */
+  empty?: true;
+}
 export interface TextPresenceAdapter {
   set(patch: { cdocText: TextPresencePart | null }): unknown;
   subscribe(cb: (people: PresencePerson[]) => void): (() => void) | void;
@@ -24,6 +33,11 @@ export interface PresenceHost extends HTMLElement {
   readonly collection: string | null;
   contentEl(id: string): HTMLElement | null;
   activeId(): string | undefined;
+  /** The focused table cell ("<rowId>:<colId>"), if any. */
+  activeCell(): string | undefined;
+  cellEl(id: string, cell: string): HTMLElement | null;
+  /** The id of the only block when nothing is stored yet (the placeholder block of an empty editor). */
+  lonelyId(): string | undefined;
 }
 
 export const KEY = "cdocText";
@@ -136,13 +150,17 @@ export class TextPresence {
     const coll = this.#host.collection;
     const id = this.#host.activeId();
     if (!coll || !id) return null;
-    const c = this.#host.contentEl(id);
+    const cell = this.#host.activeCell();
+    const c = cell ? this.#host.cellEl(id, cell) : this.#host.contentEl(id);
     const s = document.getSelection();
     if (!c || !s || !s.rangeCount || !s.focusNode || !c.contains(s.focusNode)) return null;
     const upTo = (node: Node, offset: number) => { const r = document.createRange(); r.selectNodeContents(c); r.setEnd(node, offset); return r.toString().length; };
     const focus = upTo(s.focusNode, s.focusOffset);
     const anchor = s.anchorNode && c.contains(s.anchorNode) ? upTo(s.anchorNode, s.anchorOffset) : focus;
-    return { collection: coll, block: id, anchor: Math.max(0, anchor), focus: Math.max(0, focus) };
+    const part: TextPresencePart = { collection: coll, block: id, anchor: Math.max(0, anchor), focus: Math.max(0, focus) };
+    if (cell) part.cell = cell;
+    if (this.#host.lonelyId() === id) part.empty = true;
+    return part;
   }
 
   #tell(): void {
@@ -189,10 +207,17 @@ export class TextPresence {
     const keep = new Set<string>();
     for (const p of this.#people) {
       const part = partOf(p)!;
-      const c = this.#host.contentEl(part.block!);
+      let c = typeof part.cell === "string" ? this.#host.cellEl(part.block!, part.cell) : this.#host.contentEl(part.block!);
+      let lonely = false;
+      if (!c && !this.#host.contentEl(part.block!)) {
+        // Their block is unknown here. Both editors empty: each shows a
+        // placeholder block of its own (ids differ), so theirs is our lonely one.
+        const mine = this.#host.lonelyId();
+        if (mine && (part.empty || !part.cell)) { c = this.#host.contentEl(mine); lonely = true; }
+      }
       if (!c) continue; // their block isn't here (yet)
       const len = (c.textContent || "").length;
-      const cl = (x: unknown) => Math.max(0, Math.min(Number(x) || 0, len));
+      const cl = (x: unknown) => (lonely ? 0 : Math.max(0, Math.min(Number(x) || 0, len)));
       const focus = cl(part.focus), anchor = cl(part.anchor ?? part.focus);
       const pid = String(p.id);
       let o = this.#carets.get(pid);
@@ -220,6 +245,10 @@ export class TextPresence {
       }
       o.sels.replaceChildren(...boxes);
       const box = caretBox(c, focus);
+      // A cell scrolled out of its table's sideways scroller: no caret floating outside it.
+      const wrap = c.closest(".cdoc-text-table-wrap");
+      const wb = wrap?.getBoundingClientRect();
+      o.el.hidden = !!wb && (box.left < wb.left - 1 || box.left > wb.right + 1);
       Object.assign(o.bar.style, { left: box.left - base.left + "px", top: box.top - base.top + "px", height: box.height + "px" });
       // The name: made again (so it shows, then fades) only when they moved.
       const key = JSON.stringify([p.name, part]);

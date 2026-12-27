@@ -12,14 +12,18 @@
 //
 // Same block types, "/" menu, Markdown shortcuts, formatting bubble, block
 // menu, drag to move, paste, write mode on touch screens, comments on a block
-// or a selection. Not here: other people's carets (presence).
+// or a selection, other people's carets (presence), tables (table.ts).
 import { upgradeProperties } from "../upgrade";
 import { TextPresence, type TextPresenceAdapter } from "./presence";
 import { checkAttributes, typeOf, warn } from "../debug";
 import {
-  INLINE_MD, MAX_INDENT, SHORTCUTS, TYPES, caretOffset, caretRect, collapsed, contentOfNode, extractAfter, htmlBlocks, htmlToText,
+  INLINE_MD, MAX_INDENT, SHORTCUTS, TYPES, caretOffset, caretRect, collapsed, editableOfNode, escapeHtml, extractAfter, htmlBlocks, htmlToText,
   newId, onEdgeLine, rangeOf, safeHref, sanitize, setCaret, textBlocks, textToHtml, type TextBlock,
 } from "./html";
+import {
+  MIN_COL_WIDTH, cellKey, deleteCol, deleteRow, drawTable, gridFromHtml, gridFromTsv, gridToHtml, gridToTsv, insertCol, insertRow,
+  isEmptyTable, moveCol, moveRow, newTable, putGrid, sortedIds, tableOf, tableRecord, type TableData,
+} from "./table";
 
 export type { TextBlock };
 export interface TextRecord { id: string; data: TextBlock }
@@ -49,7 +53,7 @@ interface UI {
   bubble: HTMLDivElement;
   writebar: HTMLDivElement;
   slash: { inst: CdocText; id: string; start: number; end: number; index: number; items: [string, (typeof TYPES)[string]][] } | null;
-  menuFor: { inst: CdocText; id: string } | null;
+  menuFor: { inst: CdocText; id: string; cell?: string } | null;
   writing: boolean;
   writingInst: CdocText | null;
   writingId: string | null;
@@ -107,11 +111,11 @@ function makeUI(): UI {
     const i = items.indexOf(document.activeElement as HTMLElement);
     if (e.key === "ArrowDown") { e.preventDefault(); items[(i + 1) % items.length].focus(); }
     if (e.key === "ArrowUp") { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
-    if (e.key === "Escape") { const m = u.menuFor; closeBlockMenu(); if (m) m.inst.focusBlock(m.id); }
+    if (e.key === "Escape") { const m = u.menuFor; closeBlockMenu(); if (m?.cell) m.inst.focusCell(m.id, m.cell); else if (m) m.inst.focusBlock(m.id); }
   });
   document.addEventListener("mousedown", (e) => {
     const t = e.target as Element;
-    if (!blockMenuEl.hidden && !blockMenuEl.contains(t) && !t.closest?.('.cdoc-blk-gutter .handle, .cdoc-text-writebar [data-act="type"]')) closeBlockMenu();
+    if (!blockMenuEl.hidden && !blockMenuEl.contains(t) && !t.closest?.('.cdoc-blk-handle, .cdoc-text-table-colh, .cdoc-text-table-rowh, .cdoc-text-cell-menu, .cdoc-text-writebar [data-act="type"]')) closeBlockMenu();
     if (!slashEl.hidden && !slashEl.contains(t)) closeSlash();
   });
   window.addEventListener("scroll", () => { if (u.slash) place(slashEl, caretRect()); if (!bubble.hidden) showBubble(); }, { passive: true });
@@ -136,11 +140,11 @@ function toast(e: unknown, inst?: CdocText | null): void {
 }
 
 // ---------------------------------------------------------------- inline formatting, bubble, comments
-function inCode(node: Node | null | undefined): Element | null { const el = node?.nodeType === 1 ? (node as Element) : node?.parentElement; return el?.closest(".cdoc-blk-content code") ?? null; }
+function inCode(node: Node | null | undefined): Element | null { const el = node?.nodeType === 1 ? (node as Element) : node?.parentElement; return el?.closest(".cdoc-blk-content code, .cdoc-text-cell code") ?? null; }
 function selectedContent(): HTMLElement | null {
   const s = document.getSelection();
   if (!s || !s.rangeCount || s.isCollapsed) return null;
-  const c = contentOfNode(s.anchorNode);
+  const c = editableOfNode(s.anchorNode);
   return c && s.focusNode && c.contains(s.focusNode) && instOf(c) ? c : null;
 }
 function format(cmd: string): void {
@@ -166,9 +170,9 @@ function format(cmd: string): void {
       s.selectAllChildren(el);
     }
   } else document.execCommand(cmd);
-  const c = contentOfNode(s.anchorNode);
+  const c = editableOfNode(s.anchorNode);
   const inst = instOf(c);
-  if (inst && c) { const id = (c.closest(".cdoc-blk") as HTMLElement).dataset.id!; inst.change(id, { text: inst.contentOf(id) }, { later: true }); }
+  if (inst && c) inst.commit(c, { later: true });
   showBubble();
 }
 function commentOnSelection(): void {
@@ -179,7 +183,7 @@ function commentOnSelection(): void {
   const quote = document.getSelection()!.toString().replace(/\s+/g, " ").trim().slice(0, 200);
   document.getSelection()!.removeAllRanges();
   ui.bubble.hidden = true;
-  inst.comment((c.closest(".cdoc-blk") as HTMLElement).dataset.id!, quote);
+  inst.comment((c.closest(".cdoc-blk") as HTMLElement).dataset.id!, quote, c.dataset.cell);
 }
 function showBubble(): void {
   if (!ui) return;
@@ -249,7 +253,7 @@ function keepCaretVisible(): void {
 }
 function finishWriting(): void {
   const { inst, id } = writingTarget();
-  if (inst && id && inst.current(id) && inst.hasTimer(id)) inst.change(id, { text: inst.contentOf(id) });
+  if (inst && id && inst.current(id) && inst.hasTimer(id)) inst.commitBlock(id);
   instances.forEach((i) => i.flush());
   (document.activeElement as HTMLElement | null)?.blur?.();
   document.getSelection()?.removeAllRanges();
@@ -262,7 +266,7 @@ function onWritebar(e: MouseEvent): void {
   if (b.dataset.cmd === "comment") { commentOnSelection(); finishWriting(); return; }
   if (b.dataset.cmd) { if (inst && !inst.activeId() && id) inst.focusBlock(id); format(b.dataset.cmd); return; }
   if (!inst || !id) { if (b.dataset.act === "done") finishWriting(); return; }
-  const toggle = (type: string) => { const d = inst.current(id); if (!d || TYPES[d.type].void) return; inst.setType(id, d.type === type ? "p" : type); if (inst.activeId() !== id) inst.focusBlock(id); updateWritebar(); };
+  const toggle = (type: string) => { const d = inst.current(id); if (!d || TYPES[d.type].void || TYPES[d.type].table) return; inst.setType(id, d.type === type ? "p" : type); if (inst.activeId() !== id) inst.focusBlock(id); updateWritebar(); };
   switch (b.dataset.act) {
     case "done": finishWriting(); break;
     case "type": {
@@ -346,6 +350,7 @@ function chooseSlash(): void {
   if (empty) c.innerHTML = "";
   inst.change(id, { text: inst.contentOf(id) });
   if (type === "image") { void inst.addImage(id, empty); return; }
+  if (type === "table") { inst.addTable(id, empty, newTable(3, 3)); return; }
   if (type === "divider") {
     if (empty) { inst.setType(id, "divider"); inst.focusBlock(inst.insertAfter(id, { type: "p" }), 0); }
     else { const did = inst.insertAfter(id, { type: "divider" }); inst.focusBlock(inst.insertAfter(did, { type: "p" }), 0); }
@@ -375,10 +380,13 @@ function openBlockMenu(inst: CdocText, id: string, anchor: Element, { keepFocus 
     b.addEventListener("click", () => { closeBlockMenu(); run(); });
     blockMenuEl.append(b);
   };
-  if (!TYPES[d.type].void) {
+  if (TYPES[d.type].table) {
+    headerItem(inst, id, blockMenuEl);
+    blockMenuEl.append(document.createElement("hr"));
+  } else if (!TYPES[d.type].void) {
     blockMenuEl.append(Object.assign(document.createElement("div"), { className: "cdoc-text-section", textContent: "Turn into" }));
     for (const [k, t] of Object.entries(TYPES)) {
-      if (t.void) continue;
+      if (t.void || t.table) continue;
       const b = document.createElement("button");
       b.type = "button";
       b.className = "cdoc-text-item" + (k === d.type ? " cdoc-text-active" : "");
@@ -392,7 +400,7 @@ function openBlockMenu(inst: CdocText, id: string, anchor: Element, { keepFocus 
     blockMenuEl.append(document.createElement("hr"));
   }
   if (d.type === "image" && inst.hasImages()) item("Replace image…", () => void inst.addImage(id, true));
-  if (!TYPES[d.type].void && inst.canComment()) item("Comment", () => inst.comment(id, htmlToText(inst.contentOf(id)).slice(0, 200)));
+  if (!TYPES[d.type].void && !TYPES[d.type].table && inst.canComment()) item("Comment", () => inst.comment(id, htmlToText(inst.contentOf(id)).slice(0, 200)));
   item("Duplicate", () => inst.duplicate(id));
   item("Move up", () => inst.move(id, -1));
   item("Move down", () => inst.move(id, 1));
@@ -403,6 +411,63 @@ function openBlockMenu(inst: CdocText, id: string, anchor: Element, { keepFocus 
   if (!keepFocus) (blockMenuEl.querySelector(".cdoc-text-item") as HTMLElement | null)?.focus();
 }
 function closeBlockMenu(): void { if (!ui) return; ui.blockMenuEl.hidden = true; ui.menuFor = null; }
+function menuItem(menu: HTMLElement, label: string, run: () => void, cls = ""): HTMLButtonElement {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "cdoc-text-item" + (cls ? " cdoc-text-" + cls : "");
+  b.setAttribute("role", "menuitem");
+  b.textContent = label;
+  b.addEventListener("click", () => { closeBlockMenu(); run(); });
+  menu.append(b);
+  return b;
+}
+function headerItem(inst: CdocText, id: string, menu: HTMLElement, after?: () => void): void {
+  const on = !!tableOf(inst.current(id)).header;
+  const b = menuItem(menu, "Header row", () => { inst.toggleHeader(id); after?.(); });
+  b.setAttribute("role", "menuitemcheckbox");
+  b.setAttribute("aria-checked", String(on));
+  b.classList.add("cdoc-text-check");
+}
+/** The menu of a table's row, column or cell (the handles and the focused cell's menu button). */
+function openTableMenu(inst: CdocText, id: string, kind: "row" | "col" | "cell", key: string, anchor: Element, { keepFocus = false } = {}): void {
+  const { blockMenuEl } = makeUI();
+  closeSlash();
+  const t = tableOf(inst.current(id));
+  const rows = sortedIds(t.rows), cols = sortedIds(t.cols);
+  const [row, col] = kind === "cell" ? key.split(":") : kind === "row" ? [key, cols[0]] : [rows[0], key];
+  const back = kind === "cell" ? key : cellKey(row, col);
+  ui!.menuFor = { inst, id, cell: back };
+  blockMenuEl.replaceChildren();
+  const section = (label: string) => blockMenuEl.append(Object.assign(document.createElement("div"), { className: "cdoc-text-section", textContent: label }));
+  const ri = rows.indexOf(row), ci = cols.indexOf(col);
+  if (kind !== "col") {
+    if (kind === "cell") section("Row");
+    menuItem(blockMenuEl, "Insert row above", () => inst.tableOp(id, "row-insert", row, 0));
+    menuItem(blockMenuEl, "Insert row below", () => inst.tableOp(id, "row-insert", row, 1));
+    if (ri > 0) menuItem(blockMenuEl, "Move row up", () => inst.tableOp(id, "row-move", row, -1));
+    if (ri < rows.length - 1) menuItem(blockMenuEl, "Move row down", () => inst.tableOp(id, "row-move", row, 1));
+    menuItem(blockMenuEl, "Delete row", () => inst.tableOp(id, "row-delete", row, 0), "danger");
+  }
+  if (kind === "cell") blockMenuEl.append(document.createElement("hr"));
+  if (kind !== "row") {
+    if (kind === "cell") section("Column");
+    menuItem(blockMenuEl, "Insert column left", () => inst.tableOp(id, "col-insert", col, 0));
+    menuItem(blockMenuEl, "Insert column right", () => inst.tableOp(id, "col-insert", col, 1));
+    if (ci > 0) menuItem(blockMenuEl, "Move column left", () => inst.tableOp(id, "col-move", col, -1));
+    if (ci < cols.length - 1) menuItem(blockMenuEl, "Move column right", () => inst.tableOp(id, "col-move", col, 1));
+    menuItem(blockMenuEl, "Delete column", () => inst.tableOp(id, "col-delete", col, 0), "danger");
+  }
+  if (kind === "cell") {
+    blockMenuEl.append(document.createElement("hr"));
+    headerItem(inst, id, blockMenuEl, () => inst.focusCell(id, back));
+    if (inst.canComment()) menuItem(blockMenuEl, "Comment", () => inst.comment(id, htmlToText(t.cells[key] || "").slice(0, 200), key));
+    menuItem(blockMenuEl, "Delete table", () => inst.removeBlock(id), "danger");
+  }
+  blockMenuEl.hidden = false;
+  blockMenuEl.style.maxHeight = "";
+  place(blockMenuEl, anchor.getBoundingClientRect());
+  if (!keepFocus) (blockMenuEl.querySelector(".cdoc-text-item") as HTMLElement | null)?.focus();
+}
 
 // ---------------------------------------------------------------- the element
 export class CdocText extends HTMLElement {
@@ -429,6 +494,8 @@ export class CdocText extends HTMLElement {
   #dragId: string | null = null;
   #dropLine!: HTMLDivElement;
   #changeQueued = false;
+  /** Cells chosen by dragging across them or Shift+click (to copy, cut or clear). */
+  #cellSel: { id: string; a: string; b: string } | null = null;
 
   #presence: TextPresenceAdapter | null = null;
   #presenceView: TextPresence | null = null;
@@ -505,7 +572,7 @@ export class CdocText extends HTMLElement {
   get collection(): string | null { return this.getAttribute("collection"); }
   set collection(v: string | null) { if (v) this.setAttribute("collection", v); else this.removeAttribute("collection"); }
   /** True when there is no text (only empty blocks): for a page that shows a heading only when there is something. */
-  get isEmpty(): boolean { return !this.list().some(({ data }) => TYPES[data.type]?.void || (data.text || "").replace(/<[^>]+>/g, "").trim()); }
+  get isEmpty(): boolean { return !this.list().some(({ data }) => TYPES[data.type]?.void || TYPES[data.type]?.table || (data.text || "").replace(/<[^>]+>/g, "").trim()); }
   /** The blocks in order, with what is typed but not yet stored. */
   get records(): TextRecord[] { return this.list().map(({ id, data }) => ({ id, data: { ...data } })); }
 
@@ -632,7 +699,8 @@ export class CdocText extends HTMLElement {
   // ------------------------------------------------------------ capabilities
   canEdit(): boolean { return !this.readOnly && !!this.#store; }
   canComment(): boolean { return !!this.collection && typeof lm()?.comments?.open === "function"; }
-  comment(id: string, quote: string): void { lm()?.comments?.open?.({ record: [this.collection, id], quote }); }
+  /** Opens the comments at a block (or at one of a table's cells: the field "cells/<rowId>:<colId>"). */
+  comment(id: string, quote: string, cell?: string): void { lm()?.comments?.open?.({ record: cell ? [this.collection, id, `cells/${cell}`] : [this.collection, id], quote }); }
   hasImages(): boolean { return typeof this.pickImage === "function"; }
 
   // ------------------------------------------------------------ building
@@ -667,15 +735,121 @@ export class CdocText extends HTMLElement {
     const nid = newId();
     const next = id ? this.#neighbours(id).next : undefined;
     const last = this.list().at(-1)?.id;
-    this.#put(nid, { type: "p", text: "", indent: 0, ...data, order: id ? this.#orderBetween(id, next) : this.#orderBetween(last, undefined) });
+    const order = id ? this.#orderBetween(id, next) : this.#orderBetween(last, undefined);
+    this.#put(nid, data.type === "table" ? tableRecord(order, tableOf(data as TextBlock)) : { type: "p", text: "", indent: 0, ...data, order });
     this.render();
     return nid;
   }
   contentEl(id: string): HTMLElement | null { return (this.#els.get(id)?.querySelector(".cdoc-blk-content") as HTMLElement | null) ?? null; }
   contentOf(id: string): string { const c = this.contentEl(id); if (!c) return ""; return TYPES[this.current(id)?.type ?? "p"]?.plain ? c.textContent || "" : sanitize(c.innerHTML); }
   #fill(c: HTMLElement, type: string, text: string | undefined): void { if (TYPES[type]?.plain) c.textContent = text || ""; else c.innerHTML = sanitize(text || ""); }
-  activeId(): string | undefined { const a = document.activeElement; return a?.classList?.contains("cdoc-blk-content") && this.#editor.contains(a) ? (a.closest(".cdoc-blk") as HTMLElement | null)?.dataset.id : undefined; }
-  focusBlock(id: string, offset = Infinity): void { setCaret(this.contentEl(id), offset); }
+  activeId(): string | undefined { const a = document.activeElement; return (a?.classList?.contains("cdoc-blk-content") || a?.classList?.contains("cdoc-text-cell")) && this.#editor.contains(a) ? (a.closest(".cdoc-blk") as HTMLElement | null)?.dataset.id : undefined; }
+  /** The focused table cell ("<rowId>:<colId>"). */
+  activeCell(): string | undefined { const a = document.activeElement as HTMLElement | null; return a?.classList?.contains("cdoc-text-cell") && this.#editor.contains(a) ? a.dataset.cell : undefined; }
+  cellEl(id: string, cell: string): HTMLElement | null { return (this.#els.get(id)?.querySelector(`.cdoc-text-cell[data-cell="${CSS.escape(cell)}"]`) as HTMLElement | null) ?? null; }
+  /** The only block when nothing is stored yet: the placeholder of an empty editor (an id of this client's own). */
+  lonelyId(): string | undefined { if (this.#remote.size) return; const l = this.list(); return l.length === 1 && !this.#remote.has(l[0].id) ? l[0].id : undefined; }
+  /** Focuses a block: in a table, its first cell (offset 0) or its last row's first cell (otherwise). */
+  focusBlock(id: string, offset = Infinity): void {
+    if (TYPES[this.current(id)?.type ?? "p"]?.table) {
+      const t = tableOf(this.current(id)), rows = sortedIds(t.rows), cols = sortedIds(t.cols);
+      if (rows.length && cols.length) this.focusCell(id, cellKey(offset === 0 ? rows[0] : rows.at(-1)!, cols[0]), offset);
+      return;
+    }
+    setCaret(this.contentEl(id), offset);
+  }
+  focusCell(id: string, cell: string, offset = Infinity): void { setCaret(this.cellEl(id, cell), offset); }
+  /** Stores what a text box (block content or table cell) shows. */
+  commit(c: HTMLElement, o?: { later?: boolean }): void {
+    const id = (c.closest(".cdoc-blk") as HTMLElement | null)?.dataset.id;
+    if (!id || !this.current(id)) return;
+    if (c.classList.contains("cdoc-text-cell")) {
+      const cells = { ...tableOf(this.current(id)).cells };
+      const html = sanitize(c.innerHTML);
+      if (html) cells[c.dataset.cell!] = html; else delete cells[c.dataset.cell!];
+      this.change(id, { cells }, o);
+    } else this.change(id, { text: this.contentOf(id) }, o);
+  }
+  /** Sends a block's typed changes now. */
+  commitBlock(id: string): void { if (TYPES[this.current(id)?.type ?? "p"]?.table) this.#send(id); else this.change(id, { text: this.contentOf(id) }); }
+
+  // ------------------------------------------------------------ tables
+  /** Puts a table in place of block `id` (replace) or after it, and focuses its first cell. */
+  addTable(id: string, replace: boolean, t: TableData): string {
+    let tid = id;
+    if (replace) { this.#put(id, tableRecord(this.current(id)!.order, t)); this.render(); }
+    else tid = this.insertAfter(id, tableRecord(0, t));
+    if (!this.#neighbours(tid).next) this.insertAfter(tid, { type: "p" });
+    this.focusBlock(tid, 0);
+    return tid;
+  }
+  #setTable(id: string, t: TableData, o?: { later?: boolean }): void { this.#put(id, tableRecord(this.current(id)!.order, t), o); this.render(); }
+  toggleHeader(id: string): void { const t = tableOf(this.current(id)); if (t.header) delete t.header; else t.header = true; this.#setTable(id, t); }
+  /** A change to a table's rows or columns, then the caret where it belongs. */
+  tableOp(id: string, op: string, key: string, arg: number): void {
+    const t = tableOf(this.current(id));
+    const rows = sortedIds(t.rows), cols = sortedIds(t.cols);
+    const cur = this.activeId() === id ? this.activeCell() : this.#lastCell?.id === id ? this.#lastCell.cell : undefined;
+    const [cr, cc] = (cur || cellKey(rows[0], cols[0])).split(":");
+    let next: TableData | null = null, focus: string | null = null;
+    switch (op) {
+      case "row-insert": { const x = insertRow(t, rows.indexOf(key) + arg); next = x.table; focus = cellKey(x.id, cols.includes(cc) ? cc : cols[0]); break; }
+      case "col-insert": { const x = insertCol(t, cols.indexOf(key) + arg); next = x.table; focus = cellKey(rows.includes(cr) ? cr : rows[0], x.id); break; }
+      case "row-move": next = moveRow(t, key, arg); focus = cellKey(key, cols.includes(cc) ? cc : cols[0]); break;
+      case "col-move": next = moveCol(t, key, arg); focus = cellKey(rows.includes(cr) ? cr : rows[0], key); break;
+      case "row-delete": {
+        if (rows.length === 1) { this.removeBlock(id); return; }
+        const i = rows.indexOf(key);
+        next = deleteRow(t, key);
+        focus = cellKey(rows[i + 1] ?? rows[i - 1], cols.includes(cc) ? cc : cols[0]);
+        break;
+      }
+      case "col-delete": {
+        if (cols.length === 1) { this.removeBlock(id); return; }
+        const i = cols.indexOf(key);
+        next = deleteCol(t, key);
+        focus = cellKey(rows.includes(cr) ? cr : rows[0], cols[i + 1] ?? cols[i - 1]);
+        break;
+      }
+    }
+    if (!next) return;
+    this.#setTable(id, next);
+    if (focus) this.focusCell(id, focus);
+  }
+  #lastCell: { id: string; cell: string } | null = null;
+  #setCellSel(sel: { id: string; a: string; b: string } | null): void {
+    this.#cellSel = sel;
+    for (const c of this.#editor.querySelectorAll(".cdoc-text-cell-sel")) c.classList.remove("cdoc-text-cell-sel");
+    if (!sel) return;
+    for (const k of this.#selKeys(sel).flat()) this.cellEl(sel.id, k)?.closest("td, th")?.classList.add("cdoc-text-cell-sel");
+  }
+  /** The chosen cells as rows of keys. */
+  #selKeys(sel: { id: string; a: string; b: string }): string[][] {
+    const t = tableOf(this.current(sel.id)), rows = sortedIds(t.rows), cols = sortedIds(t.cols);
+    const [ar, ac] = sel.a.split(":"), [br, bc] = sel.b.split(":");
+    const r = [rows.indexOf(ar), rows.indexOf(br)].sort((x, y) => x - y), c = [cols.indexOf(ac), cols.indexOf(bc)].sort((x, y) => x - y);
+    if (r[0] < 0 || c[0] < 0) return [];
+    return rows.slice(r[0], r[1] + 1).map((row) => cols.slice(c[0], c[1] + 1).map((col) => cellKey(row, col)));
+  }
+  #copyCells(e: ClipboardEvent, cut: boolean): boolean {
+    const sel = this.#cellSel;
+    if (!sel || !e.clipboardData || !this.current(sel.id)) return false;
+    const t = tableOf(this.current(sel.id));
+    const keys = this.#selKeys(sel);
+    const grid = keys.map((r) => r.map((k) => t.cells[k] || ""));
+    const header = !!t.header && keys[0]?.[0]?.split(":")[0] === sortedIds(t.rows)[0];
+    e.preventDefault();
+    e.clipboardData.setData("text/html", gridToHtml(grid, header));
+    e.clipboardData.setData("text/plain", gridToTsv(grid));
+    if (cut && this.#editable) this.#clearCells(sel);
+    return true;
+  }
+  #clearCells(sel: { id: string; a: string; b: string }): void {
+    const t = tableOf(this.current(sel.id));
+    for (const k of this.#selKeys(sel).flat()) delete t.cells[k];
+    this.#setTable(sel.id, t);
+  }
+
 
   #buildBlock(id: string, data: TextBlock): HTMLElement {
     const t = TYPES[data.type] ? data.type : "p";
@@ -700,6 +874,16 @@ export class CdocText extends HTMLElement {
       m.append(cb);
       block.append(m);
     }
+    if (TYPES[t].table) {
+      // Not a .cdoc-blk-content: the cells are the text boxes.
+      const w = document.createElement("div");
+      w.className = "cdoc-text-table-wrap";
+      w.setAttribute("role", "region");
+      w.setAttribute("aria-label", `${this.label}: table`);
+      if (!this.#editable) w.tabIndex = 0; // scrolls sideways by keyboard too
+      block.append(w);
+      return block;
+    }
     const c = document.createElement("div");
     c.className = "cdoc-blk-content";
     if (t === "image") { c.innerHTML = `<img alt="">`; c.tabIndex = -1; }
@@ -722,6 +906,11 @@ export class CdocText extends HTMLElement {
   }
 
   #updateBlock(el: HTMLElement, id: string, data: TextBlock, depth: number, n: number): void {
+    if (TYPES[data.type].table) {
+      drawTable(el.querySelector(".cdoc-text-table-wrap") as HTMLElement, data, { editable: this.#editable, collection: this.collection, id, label: this.label });
+      if (this.#cellSel?.id === id) this.#setCellSel(this.#cellSel);
+      return;
+    }
     el.style.setProperty("--indent", String(Math.min(MAX_INDENT, Math.max(0, (data.indent as number) | 0))));
     el.dataset.depth = String(depth % 3);
     const marker = el.querySelector(".cdoc-blk-marker") as HTMLElement | null;
@@ -751,7 +940,8 @@ export class CdocText extends HTMLElement {
     this.#emptyEl.textContent = this.getAttribute("empty") || "";
     if (!this.#ready) { this.#emptyEl.hidden = true; this.#tail.hidden = true; return; }
     const active = this.activeId();
-    const caret = active ? caretOffset(this.contentEl(active)) : -1;
+    const activeCell = active ? this.activeCell() : undefined;
+    const caret = active ? caretOffset(document.activeElement) : -1;
     const items = this.list();
     const seen = new Set<string>();
     let prev: HTMLElement | null = null;
@@ -778,10 +968,12 @@ export class CdocText extends HTMLElement {
       seen.add(id);
     }
     for (const [id, el] of this.#els) if (!seen.has(id)) { el.remove(); this.#els.delete(id); }
-    editor.classList.toggle("cdoc-text-lonely", items.length === 1 && !items[0].data.text);
+    editor.classList.toggle("cdoc-text-lonely", items.length === 1 && !items[0].data.text && !TYPES[items[0].data.type].table);
     this.#emptyEl.hidden = this.#editable || items.length > 0 || !this.getAttribute("empty");
     this.#tail.hidden = !this.#editable;
-    if (active && this.#els.has(active) && document.activeElement !== this.contentEl(active)) setCaret(this.contentEl(active), caret < 0 ? Infinity : caret);
+    // The caret stays where it was, also when a table's cells were made again.
+    const box = active && this.#els.has(active) ? (activeCell ? this.cellEl(active, activeCell) : this.contentEl(active)) : null;
+    if (box && document.activeElement !== box) setCaret(box, caret < 0 ? Infinity : caret);
     this.#presenceView?.schedule();
   }
 
@@ -819,6 +1011,9 @@ export class CdocText extends HTMLElement {
     if (!prev) return;
     const pd = this.current(prev)!;
     if (TYPES[pd.type].void) { this.#remove(prev); this.render(); this.focusBlock(id, 0); return; }
+    // Tables don't merge with text: the caret goes into the table.
+    if (TYPES[pd.type].table) { if (!(this.contentEl(id)?.textContent)) { this.#remove(id); this.render(); } this.focusBlock(prev); return; }
+    if (TYPES[this.current(id)!.type].table) { this.focusBlock(id, 0); return; }
     const pc = this.contentEl(prev)!;
     const at = (pc.textContent || "").length;
     const mine = this.contentOf(id), theirs = this.contentOf(prev);
@@ -832,7 +1027,7 @@ export class CdocText extends HTMLElement {
   }
   indentBy(id: string, delta: number): void {
     const d = this.current(id)!;
-    if (TYPES[d.type].void) return;
+    if (TYPES[d.type].void || TYPES[d.type].table) return;
     const { prev } = this.#neighbours(id);
     const max = prev ? Math.min(MAX_INDENT, (this.current(prev)!.indent || 0) + 1) : 0;
     const indent = Math.max(0, Math.min(max, (d.indent || 0) + delta));
@@ -840,7 +1035,7 @@ export class CdocText extends HTMLElement {
     this.change(id, { indent, text: this.contentOf(id) });
     this.render();
   }
-  duplicate(id: string): void { const d = this.current(id)!; this.focusBlock(this.insertAfter(id, { ...d, text: TYPES[d.type].void ? d.text : this.contentOf(id) })); }
+  duplicate(id: string): void { const d = this.current(id)!; this.focusBlock(this.insertAfter(id, TYPES[d.type].table ? d : { ...d, text: TYPES[d.type].void ? d.text : this.contentOf(id) })); }
   removeBlock(id: string): void {
     const { prev, next } = this.#neighbours(id);
     this.#remove(id);
@@ -906,24 +1101,33 @@ export class CdocText extends HTMLElement {
   // ------------------------------------------------------------ events
   #listen(): void {
     const editor = this.#editor;
-    editor.addEventListener("input", (e) => this.#onInput(e as InputEvent));
-    editor.addEventListener("keydown", (e) => this.#onKeyDown(e));
-    editor.addEventListener("paste", (e) => this.#onPaste(e));
+    const cellOf = (e: Event) => (e.target as Element).closest?.(".cdoc-text-cell") as HTMLElement | null;
+    editor.addEventListener("input", (e) => { const c = cellOf(e); if (c) this.#onCellInput(e as InputEvent, c); else this.#onInput(e as InputEvent); });
+    editor.addEventListener("keydown", (e) => { const c = cellOf(e); if (c) this.#onCellKeyDown(e, c); else this.#onKeyDown(e); });
+    editor.addEventListener("paste", (e) => { const c = cellOf(e); if (c) this.#onCellPaste(e, c); else this.#onPaste(e); });
+    editor.addEventListener("copy", (e) => { this.#copyCells(e, false); });
+    editor.addEventListener("cut", (e) => { this.#copyCells(e, true); });
     editor.addEventListener("focusin", (e) => {
-      if (!this.#editable || !TOUCH.matches || !(e.target as Element).closest?.(".cdoc-blk-content[contenteditable]")) return;
+      const cell = cellOf(e);
+      if (cell) {
+        const id = (cell.closest(".cdoc-blk") as HTMLElement).dataset.id!;
+        this.#lastCell = { id, cell: cell.dataset.cell! };
+        this.#markColumn(cell);
+      }
+      if (!this.#editable || !TOUCH.matches || !(e.target as Element).closest?.(".cdoc-blk-content[contenteditable], .cdoc-text-cell[contenteditable]")) return;
       ui!.writingId = ((e.target as Element).closest(".cdoc-blk") as HTMLElement).dataset.id!;
       setWriting(true, this);
     });
     editor.addEventListener("focusout", (e) => {
-      const c = (e.target as Element).closest?.(".cdoc-blk-content");
+      const c = (e.target as Element).closest?.(".cdoc-blk-content, .cdoc-text-cell") as HTMLElement | null;
       if (!c) return;
       const id = (c.closest(".cdoc-blk") as HTMLElement | null)?.dataset.id;
-      if (id && this.current(id) && this.#timers.has(id)) this.change(id, { text: this.contentOf(id) });
+      if (id && this.current(id) && this.#timers.has(id) && c.isConnected) this.commit(c);
       setTimeout(() => {
         if (!ui) return;
         if (ui.slash?.id === id && document.activeElement !== this.contentEl(id!) && !ui.slashEl.contains(document.activeElement)) closeSlash();
         const a = document.activeElement;
-        if (ui.writing && !a?.closest?.(".cdoc-blk-content[contenteditable]") && !ui.blockMenuEl.contains(a) && !ui.writebar.contains(a)) setWriting(false);
+        if (ui.writing && !a?.closest?.(".cdoc-blk-content[contenteditable], .cdoc-text-cell[contenteditable]") && !ui.blockMenuEl.contains(a) && !ui.writebar.contains(a)) setWriting(false);
         this.render();
       }, 0);
     });
@@ -935,6 +1139,12 @@ export class CdocText extends HTMLElement {
       const block = t.closest(".cdoc-blk") as HTMLElement | null;
       if (!block) return;
       const id = block.dataset.id!;
+      const tb = t.closest(".cdoc-text-table-colh, .cdoc-text-table-rowh, .cdoc-text-cell-menu") as HTMLElement | null;
+      if (tb && this.#editable) {
+        if (ui && !ui.blockMenuEl.hidden && ui.menuFor?.inst === this && tb.classList.contains("cdoc-text-cell-menu")) { closeBlockMenu(); return; }
+        openTableMenu(this, id, tb.dataset.kind as "row" | "col" | "cell", tb.dataset.key!, tb, { keepFocus: TOUCH.matches });
+        return;
+      }
       if (t.closest(".cdoc-blk-add")) {
         const d = this.current(id)!;
         const nid = !TYPES[d.type].void && !this.contentEl(id)!.textContent && d.type === "p" ? id : this.insertAfter(id, { type: "p" });
@@ -962,7 +1172,7 @@ export class CdocText extends HTMLElement {
     };
     const endDrag = () => { if (this.#dragId) this.#els.get(this.#dragId)?.classList.remove("cdoc-blk-dragging"); this.#dragId = null; this.#dropLine.remove(); };
     editor.addEventListener("dragstart", (e) => {
-      const hd = (e.target as Element).closest?.(".handle");
+      const hd = (e.target as Element).closest?.(".cdoc-blk-handle");
       if (!hd) return;
       const block = hd.closest(".cdoc-blk") as HTMLElement;
       this.#dragId = block.dataset.id!;
@@ -990,6 +1200,87 @@ export class CdocText extends HTMLElement {
       this.render();
     });
     editor.addEventListener("dragend", endDrag);
+
+    // Tables: the menu buttons keep the cell's focus; column widths by dragging
+    // a border; cells chosen by dragging across them or Shift+click.
+    editor.addEventListener("mousedown", (e) => {
+      const t = e.target as Element;
+      if (t.closest?.(".cdoc-text-cell-menu, .cdoc-text-table-colh, .cdoc-text-table-rowh")) e.preventDefault();
+    });
+    editor.addEventListener("pointerover", (e) => { const td = (e.target as Element).closest?.(".cdoc-text-td"); if (td) this.#markColumn(td); });
+    editor.addEventListener("pointerdown", (e) => {
+      const t = e.target as HTMLElement;
+      const rz = t.closest?.(".cdoc-text-col-resize") as HTMLElement | null;
+      if (rz && this.#editable) { this.#resize(e, rz); return; }
+      const cell = t.closest?.(".cdoc-text-td")?.querySelector(".cdoc-text-cell") as HTMLElement | null;
+      if (!cell || e.button !== 0) { if (this.#cellSel && !t.closest?.(".cdoc-text-cell-menu")) this.#setCellSel(null); return; }
+      const id = (cell.closest(".cdoc-blk") as HTMLElement).dataset.id!;
+      if (e.shiftKey && this.activeId() === id && this.activeCell() && this.activeCell() !== cell.dataset.cell) {
+        e.preventDefault();
+        this.#setCellSel({ id, a: this.activeCell()!, b: cell.dataset.cell! });
+        return;
+      }
+      if (this.#cellSel) this.#setCellSel(null);
+      const start = cell.dataset.cell!;
+      const move = (ev: PointerEvent) => {
+        const over = (document.elementFromPoint(ev.clientX, ev.clientY) as Element | null)?.closest(".cdoc-text-td")?.querySelector(".cdoc-text-cell") as HTMLElement | null;
+        if (!over || over.closest(".cdoc-blk") !== cell.closest(".cdoc-blk")) return;
+        const b = over.dataset.cell!;
+        if (b === start && !this.#cellSel) return;
+        if (this.#cellSel?.b === b) return;
+        this.#setCellSel({ id, a: start, b });
+        document.getSelection()?.collapseToEnd?.();
+      };
+      const up = () => { removeEventListener("pointermove", move); removeEventListener("pointerup", up); };
+      addEventListener("pointermove", move);
+      addEventListener("pointerup", up);
+    });
+    editor.addEventListener("dblclick", (e) => {
+      const rz = (e.target as Element).closest?.(".cdoc-text-col-resize") as HTMLElement | null;
+      if (!rz || !this.#editable) return;
+      const id = (rz.closest(".cdoc-blk") as HTMLElement).dataset.id!;
+      const t = tableOf(this.current(id));
+      const c = t.cols[rz.dataset.col!];
+      if (!c) return;
+      const { width: _w, ...rest } = c;
+      t.cols[rz.dataset.col!] = rest;
+      this.#setTable(id, t);
+    });
+  }
+
+  /** Shows the column handle of the hovered or focused cell's column. */
+  #markColumn(cellOrTd: Element): void {
+    const td = cellOrTd.closest(".cdoc-text-td") as HTMLElement | null;
+    const table = td?.closest("table");
+    if (!td || !table) return;
+    for (const h of table.querySelectorAll<HTMLElement>(".cdoc-text-table-colh")) h.classList.toggle("cdoc-text-on", h.dataset.key === td.dataset.col);
+  }
+
+  #resize(e: PointerEvent, rz: HTMLElement): void {
+    e.preventDefault();
+    const id = (rz.closest(".cdoc-blk") as HTMLElement).dataset.id!;
+    const colId = rz.dataset.col!;
+    const table = rz.closest("table") as HTMLTableElement;
+    const col = table.querySelector(`col[data-col="${CSS.escape(colId)}"]`) as HTMLTableColElement;
+    const x0 = e.clientX, w0 = col.getBoundingClientRect().width || parseFloat(col.style.width) || 0;
+    const t0 = parseFloat(table.style.width) || table.getBoundingClientRect().width;
+    let w = w0;
+    table.classList.add("cdoc-text-resizing");
+    const move = (ev: PointerEvent) => {
+      w = Math.max(MIN_COL_WIDTH, Math.round(w0 + ev.clientX - x0));
+      col.style.width = `${w}px`;
+      table.style.width = `${t0 - w0 + w}px`;
+    };
+    const up = () => {
+      removeEventListener("pointermove", move);
+      removeEventListener("pointerup", up);
+      table.classList.remove("cdoc-text-resizing");
+      if (w === w0 || !this.current(id)) return;
+      const t = tableOf(this.current(id));
+      if (t.cols[colId]) { t.cols[colId] = { ...t.cols[colId], width: w }; this.#setTable(id, t); }
+    };
+    addEventListener("pointermove", move);
+    addEventListener("pointerup", up);
   }
 
   #onInput(e: InputEvent): void {
@@ -1060,6 +1351,16 @@ export class CdocText extends HTMLElement {
         }
         if (e.shiftKey) { e.preventDefault(); if (!document.execCommand("insertLineBreak")) document.execCommand("insertHTML", false, "<br>"); return; }
         e.preventDefault();
+        // "|a|b|" and Enter: a table with that row (and one more to type in).
+        const row = d.type === "p" ? txt.replace(/\u00a0/g, " ").trim().match(/^\|(.*\|.*)\|$/) : null;
+        if (row) {
+          const cells = row[1].split("|").map((x) => escapeHtml(x.trim()));
+          const t = newTable(0, 0, [cells, cells.map(() => "")]);
+          const tid = this.addTable(id, true, t);
+          const rows = sortedIds(t.rows), cols = sortedIds(t.cols);
+          this.focusCell(tid, cellKey(rows[1], cols[0]), 0);
+          return;
+        }
         if (TYPES[d.type].list && !txt) { if (d.indent) this.indentBy(id, -1); else this.setType(id, "p"); this.focusBlock(id, 0); return; }
         this.#splitBlock(id);
         return;
@@ -1116,6 +1417,141 @@ export class CdocText extends HTMLElement {
     }
   }
 
+  /** Pasted blocks with a table among them: after the caret's block (in its place when it is empty), the text after the caret below them. */
+  #pasteBlocks(id: string, c: HTMLElement, parts: TextBlock[]): void {
+    const rest = extractAfter(c, false);
+    const empty = !(c.textContent || "").trim();
+    this.change(id, { text: this.contentOf(id) });
+    let last = id;
+    for (const p of parts) last = this.insertAfter(last, p);
+    if (empty) this.#remove(id);
+    if (rest || !this.#neighbours(last).next) { const nid = this.insertAfter(last, { type: "p", text: rest }); this.render(); this.focusBlock(nid, 0); return; }
+    this.render();
+    this.focusBlock(last);
+  }
+
+  // ------------------------------------------------------------ table cells
+  #cellPlace(c: HTMLElement): { id: string; key: string; rows: string[]; cols: string[]; r: number; k: number; t: TableData } {
+    const id = (c.closest(".cdoc-blk") as HTMLElement).dataset.id!;
+    const key = c.dataset.cell!;
+    const t = tableOf(this.current(id));
+    const rows = sortedIds(t.rows), cols = sortedIds(t.cols);
+    const [row, col] = key.split(":");
+    return { id, key, rows, cols, r: rows.indexOf(row), k: cols.indexOf(col), t };
+  }
+
+  #onCellInput(e: InputEvent, c: HTMLElement): void {
+    if (!c.textContent && !c.querySelector("img")) c.innerHTML = "";
+    if (e.inputType === "insertText" && /[`*_~]/.test(e.data || "")) this.#inlineMarkdown();
+    this.commit(c, { later: true });
+  }
+
+  #onCellKeyDown(e: KeyboardEvent, c: HTMLElement): void {
+    if (e.isComposing) return;
+    const p = this.#cellPlace(c);
+    if (!this.current(p.id)) return;
+    const mod = e.metaKey || e.ctrlKey;
+    if (this.#cellSel) {
+      if ((e.key === "Backspace" || e.key === "Delete") && this.#editable) { e.preventDefault(); const sel = this.#cellSel; this.#setCellSel(null); this.#clearCells(sel); return; }
+      if (!["Shift", "Control", "Meta", "Alt"].includes(e.key) && !(mod && /^[cx]$/i.test(e.key))) this.#setCellSel(null);
+    }
+    if (mod && !e.altKey) {
+      const k = e.key.toLowerCase();
+      if (k === "b" || k === "i" || k === "u") { e.preventDefault(); format(({ b: "bold", i: "italic", u: "underline" } as Record<string, string>)[k]); return; }
+      if (k === "e") { e.preventDefault(); format("code"); return; }
+      if (k === "s" && e.shiftKey) { e.preventDefault(); format("strikeThrough"); return; }
+      if (k === "k") { e.preventDefault(); format("link"); return; }
+    }
+    if (mod && e.altKey && e.code === "KeyM") { e.preventDefault(); commentOnSelection(); return; }
+    if (e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey)) {
+      e.preventDefault();
+      const b = c.closest(".cdoc-text-td")?.querySelector(".cdoc-text-cell-menu");
+      if (b) openTableMenu(this, p.id, "cell", p.key, b);
+      return;
+    }
+    const { id, rows, cols, r, k } = p;
+    const at = (ri: number, ci: number) => cellKey(rows[ri], cols[ci]);
+    const txt = c.textContent || "";
+    switch (e.key) {
+      case "Tab": {
+        e.preventDefault();
+        const n = r * cols.length + k + (e.shiftKey ? -1 : 1);
+        if (n < 0) return;
+        if (n >= rows.length * cols.length) { this.tableOp(id, "row-insert", rows.at(-1)!, 1); const t = tableOf(this.current(id)); this.focusCell(id, cellKey(sortedIds(t.rows).at(-1)!, cols[0]), 0); return; }
+        this.focusCell(id, at(Math.floor(n / cols.length), n % cols.length));
+        return;
+      }
+      case "Enter": {
+        e.preventDefault();
+        if (!document.execCommand("insertLineBreak")) document.execCommand("insertHTML", false, "<br>");
+        return;
+      }
+      case "Backspace": {
+        if (!collapsed() || caretOffset(c) !== 0) return;
+        e.preventDefault(); // cells don't merge
+        if (r === 0 && k === 0 && isEmptyTable(p.t)) {
+          this.#put(id, { type: "p", text: "", indent: 0, order: this.current(id)!.order });
+          this.render();
+          this.focusBlock(id, 0);
+        }
+        return;
+      }
+      case "Delete": {
+        if (collapsed() && caretOffset(c) === txt.length) e.preventDefault();
+        return;
+      }
+      case "ArrowUp":
+      case "ArrowDown": {
+        if (e.shiftKey || !collapsed()) return;
+        const down = e.key === "ArrowDown";
+        if (!onEdgeLine(c, down)) return;
+        e.preventDefault();
+        const ri = r + (down ? 1 : -1);
+        if (ri >= 0 && ri < rows.length) { this.focusCell(id, at(ri, k), down ? 0 : Infinity); return; }
+        const to = this.#textNeighbour(id, down ? 1 : -1);
+        if (to) this.focusBlock(to, down ? 0 : Infinity);
+        else if (down) this.focusBlock(this.insertAfter(id, { type: "p" }), 0);
+        return;
+      }
+      case "ArrowLeft": {
+        if (e.shiftKey || !collapsed() || caretOffset(c) !== 0) return;
+        const n = r * cols.length + k - 1;
+        if (n >= 0) { e.preventDefault(); this.focusCell(id, at(Math.floor(n / cols.length), n % cols.length), Infinity); return; }
+        const to = this.#textNeighbour(id, -1);
+        if (to) { e.preventDefault(); this.focusBlock(to, Infinity); }
+        return;
+      }
+      case "ArrowRight": {
+        if (e.shiftKey || !collapsed() || caretOffset(c) !== txt.length) return;
+        const n = r * cols.length + k + 1;
+        if (n < rows.length * cols.length) { e.preventDefault(); this.focusCell(id, at(Math.floor(n / cols.length), n % cols.length), 0); return; }
+        const to = this.#textNeighbour(id, 1);
+        if (to) { e.preventDefault(); this.focusBlock(to, 0); }
+        return;
+      }
+      case "Escape": c.blur(); return;
+    }
+  }
+
+  #onCellPaste(e: ClipboardEvent, c: HTMLElement): void {
+    if (!e.clipboardData) return;
+    e.preventDefault();
+    const html = e.clipboardData.getData("text/html");
+    const text = e.clipboardData.getData("text/plain");
+    const grid = (html && gridFromHtml(html)?.grid) || gridFromTsv(text);
+    if (grid && (grid.length > 1 || grid[0].length > 1)) {
+      // Cells into the grid from this one on, growing it.
+      const p = this.#cellPlace(c);
+      const [row, col] = p.key.split(":");
+      this.commit(c);
+      this.#setTable(p.id, putGrid(tableOf(this.current(p.id)), row, col, grid));
+      this.focusCell(p.id, p.key);
+      return;
+    }
+    const one = grid ? grid[0][0] : html ? sanitize(html) : textToHtml(text);
+    document.execCommand("insertHTML", false, one);
+  }
+
   #onPaste(e: ClipboardEvent): void {
     const c = (e.target as Element).closest?.(".cdoc-blk-content") as HTMLElement | null;
     if (!c || !e.clipboardData) return;
@@ -1125,7 +1561,9 @@ export class CdocText extends HTMLElement {
     const html = e.clipboardData.getData("text/html");
     const text = e.clipboardData.getData("text/plain");
     if (TYPES[d.type].plain) { document.execCommand("insertText", false, text); return; }
-    const parts = html ? htmlBlocks(html) : textBlocks(text);
+    const tsv = html ? null : gridFromTsv(text);
+    const parts = html ? htmlBlocks(html) : tsv ? [tableRecord(0, newTable(0, 0, tsv))] : textBlocks(text);
+    if (parts.some((p) => p.type === "table")) { this.#pasteBlocks(id, c, parts); return; }
     if (parts.length <= 1) { const one = parts[0]; if (one) document.execCommand("insertHTML", false, one.type === "code" ? textToHtml(one.text || "") : one.text || ""); return; }
     const rest = extractAfter(c, false);
     const first = parts.shift()!;

@@ -1,5 +1,6 @@
 // Inline HTML of a text block, carets and paste parsing: the Note template's
-// rules (examples/docs/note/app.js in Capricode Docs), unchanged.
+// rules (examples/docs/note/app.js in Capricode Docs), plus tables.
+import { gridFromTable, newTable, tableRecord } from "./table";
 
 export interface TextBlock {
   type: string;
@@ -22,6 +23,8 @@ export interface BlockType {
   list?: boolean;
   plain?: boolean;
   void?: boolean;
+  /** Table blocks: cells instead of text (see table.ts). */
+  table?: boolean;
 }
 
 export const TYPES: Record<string, BlockType> = {
@@ -36,6 +39,7 @@ export const TYPES: Record<string, BlockType> = {
   callout: { label: "Callout", hint: "Make it stand out", icon: "💡", placeholder: "Callout", keys: "callout info note highlight" },
   code: { label: "Code", hint: "A code snippet", icon: "</>", placeholder: "Code", plain: true, keys: "code snippet pre" },
   divider: { label: "Divider", hint: "Separate sections", icon: "—", void: true, keys: "divider line separator hr" },
+  table: { label: "Table", hint: "Rows and columns", icon: "▦", table: true, keys: "table grid rows columns spreadsheet" },
   image: { label: "Image", hint: "A picture from your files", icon: "▣", void: true, keys: "image picture photo" },
 };
 export const MAX_INDENT = 6;
@@ -152,6 +156,9 @@ export function extractAfter(el: HTMLElement, plain: boolean): string {
 }
 export const contentOfNode = (node: Node | null | undefined): HTMLElement | null =>
   ((node?.nodeType === 1 ? (node as Element) : node?.parentElement)?.closest?.(".cdoc-blk-content") as HTMLElement | null) ?? null;
+/** The text box a node is in: a block's content or a table cell. */
+export const editableOfNode = (node: Node | null | undefined): HTMLElement | null =>
+  ((node?.nodeType === 1 ? (node as Element) : node?.parentElement)?.closest?.(".cdoc-blk-content, .cdoc-text-cell") as HTMLElement | null) ?? null;
 
 // ---------------------------------------------------------------- shortcuts and paste
 export const SHORTCUTS: [RegExp, string, Partial<TextBlock>?][] = [
@@ -196,6 +203,11 @@ export function htmlBlocks(html: string): TextBlock[] {
         const tag = el.tagName;
         if (tag === "UL" || tag === "OL") { walk(el, depth + 1); continue; }
         if (tag === "HR") { out.push({ type: "divider" }); continue; }
+        if (tag === "TABLE") {
+          // A table with two rows or columns or more becomes a table block (Excel, Google Sheets, the web).
+          const g = gridFromTable(el as HTMLTableElement);
+          if (g && (g.grid.length > 1 || Math.max(...g.grid.map((r) => r.length)) > 1)) { out.push(tableRecord(undefined, newTable(0, 0, g.grid, g.header))); continue; }
+        }
         if (tag === "PRE") { out.push({ type: "code", text: (el.textContent || "").replace(/\n$/, "") }); continue; }
         if (tag === "DIV" || tag === "SECTION" || tag === "ARTICLE" || tag === "TABLE" || tag === "TR") { walk(el, depth); continue; }
         const nested = [...el.children].filter((k) => k.tagName === "UL" || k.tagName === "OL");
