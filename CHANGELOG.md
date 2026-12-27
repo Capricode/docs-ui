@@ -3,6 +3,21 @@
 All notable changes to cdoc. Versions follow semantic versioning; a released
 version never changes (pages link `/ui/<version>/`).
 
+## 1.3.0 — 2026-12-27
+
+- **`selectionBar(el, { show, gap })`** (cdoc.js): a bar of the page's own by
+  selected text, placed steadily: shown once the selection is made (not
+  while the mouse is still dragging it), above the selection's first line
+  from its non-empty line rects, below its last line only without room in
+  the visible part of the frame (`lm.ui.viewport`), on that side while
+  shown, following the text on scroll and hidden while it's out of sight.
+  `show(range)` updates the buttons and returns false to hide;
+  `update()`, `hide()`, `destroy()`.
+- **Fix**: `<cdoc-text>`'s formatting bubble no longer jumps around. It
+  followed every selection change while dragging and was placed by the
+  range's bounding box, which a selection ending at the start of the next
+  line stretches across the whole width; it now uses `selectionBar`.
+
 ## 1.2.0 — 2026-12-27
 
 - **Tables in `<cdoc-text>`**: a block `{ type: "table", order, rows, cols,

@@ -2,8 +2,8 @@
 // pages. Import it once (it registers the elements); style comes from
 // cdoc.css, which every component needs.
 //
-//   <link rel="stylesheet" href="/ui/1.2.0/cdoc.css">
-//   <script type="module" src="/ui/1.2.0/cdoc.js"></script>
+//   <link rel="stylesheet" href="/ui/1.3.0/cdoc.css">
+//   <script type="module" src="/ui/1.3.0/cdoc.js"></script>
 import { CdocCombobox } from "./combobox";
 import { CdocDateRange } from "./date-range";
 import { CdocText } from "./text/editor";
@@ -11,8 +11,10 @@ import { fromText } from "./text/html";
 import { icon, iconNames, watchIcons } from "./icons";
 import { watchMenus } from "./menus";
 import { debugMode } from "./debug";
+import { selectionBar } from "./selection-bar";
 
-export { CdocCombobox, CdocDateRange, CdocText, fromText, icon, iconNames, debugMode };
+export { CdocCombobox, CdocDateRange, CdocText, fromText, icon, iconNames, debugMode, selectionBar };
+export type { SelectionBar, SelectionBarOptions } from "./selection-bar";
 export type { ComboboxOption, ComboboxSearch, ComboboxResolve, ComboboxChangeDetail, ComboboxCreateDetail, ComboboxSearchDetail } from "./combobox";
 export type { DateRangeValue, DateRangePreset, DateRangeChangeDetail } from "./date-range";
 export type { TextBlock, TextRecord, TextStore, TextChangeDetail } from "./text/editor";

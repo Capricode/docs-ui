@@ -14,6 +14,7 @@
 // menu, drag to move, paste, write mode on touch screens, comments on a block
 // or a selection, other people's carets (presence), tables (table.ts).
 import { upgradeProperties } from "../upgrade";
+import { selectionBar, type SelectionBar } from "../selection-bar";
 import { TextPresence, type TextPresenceAdapter } from "./presence";
 import { checkAttributes, typeOf, warn } from "../debug";
 import {
@@ -58,6 +59,7 @@ interface UI {
   writingInst: CdocText | null;
   writingId: string | null;
   markFades: () => void;
+  selBar?: SelectionBar;
 }
 let ui: UI | null = null;
 const instances = new Set<CdocText>();
@@ -101,10 +103,9 @@ function makeUI(): UI {
   const u: UI = { slashEl, blockMenuEl, bubble, writebar, slash: null, menuFor: null, writing: false, writingInst: null, writingId: null, markFades: () => {} };
   ui = u;
 
-  bubble.addEventListener("mousedown", (e) => e.preventDefault());
+  u.selBar = selectionBar(bubble, { show: bubbleFor });
   bubble.addEventListener("click", (e) => { const b = (e.target as Element).closest("button") as HTMLButtonElement | null; if (b) format(b.dataset.cmd!); });
-  window.addEventListener("blur", () => { bubble.hidden = true; });
-  document.addEventListener("selectionchange", () => requestAnimationFrame(showBubble));
+  document.addEventListener("selectionchange", () => { if (u.writing) requestAnimationFrame(updateWritebar); });
   blockMenuEl.addEventListener("mousedown", (e) => { if (u.writing) e.preventDefault(); });
   blockMenuEl.addEventListener("keydown", (e) => {
     const items = [...blockMenuEl.querySelectorAll<HTMLElement>(".cdoc-text-item")];
@@ -118,7 +119,7 @@ function makeUI(): UI {
     if (!blockMenuEl.hidden && !blockMenuEl.contains(t) && !t.closest?.('.cdoc-blk-handle, .cdoc-text-table-colh, .cdoc-text-table-rowh, .cdoc-text-cell-menu, .cdoc-text-writebar [data-act="type"]')) closeBlockMenu();
     if (!slashEl.hidden && !slashEl.contains(t)) closeSlash();
   });
-  window.addEventListener("scroll", () => { if (u.slash) place(slashEl, caretRect()); if (!bubble.hidden) showBubble(); }, { passive: true });
+  window.addEventListener("scroll", () => { if (u.slash) place(slashEl, caretRect()); }, { passive: true });
   window.addEventListener("pagehide", () => instances.forEach((i) => i.flush()));
   document.addEventListener("visibilitychange", () => { if (document.hidden) instances.forEach((i) => i.flush()); });
   writebar.addEventListener("mousedown", (e) => e.preventDefault());
@@ -182,29 +183,28 @@ function commentOnSelection(): void {
   if (!inst?.canComment()) return;
   const quote = document.getSelection()!.toString().replace(/\s+/g, " ").trim().slice(0, 200);
   document.getSelection()!.removeAllRanges();
-  ui.bubble.hidden = true;
+  ui.selBar?.hide();
   inst.comment((c.closest(".cdoc-blk") as HTMLElement).dataset.id!, quote, c.dataset.cell);
 }
+// The bubble by selected text, placed by selectionBar (../selection-bar.ts).
 function showBubble(): void {
   if (!ui) return;
-  if (ui.writing) { ui.bubble.hidden = true; updateWritebar(); return; }
-  const s = document.getSelection();
+  ui.selBar?.update();
+  if (ui.writing) updateWritebar();
+}
+function bubbleFor(): boolean {
+  if (!ui || ui.writing) return false; // the writing toolbar instead
   const c = selectedContent();
-  if (!s || !c || !s.toString().trim() || !document.hasFocus()) { ui.bubble.hidden = true; return; }
-  const rect = s.getRangeAt(0).getBoundingClientRect();
-  if (!rect.width && !rect.height) { ui.bubble.hidden = true; return; }
+  if (!c) return false;
   const inst = instOf(c)!;
   const formats = inst.canEdit() && c.isContentEditable && !TYPES[inst.current((c.closest(".cdoc-blk") as HTMLElement).dataset.id!)?.type ?? "p"]?.plain;
   const comments = inst.canComment();
-  if (!formats && !comments) { ui.bubble.hidden = true; return; }
+  if (!formats && !comments) return false;
   ui.bubble.classList.toggle("cdoc-text-read", !formats);
   ui.bubble.classList.toggle("cdoc-text-no-comment", !comments);
-  ui.bubble.hidden = false;
+  const s = document.getSelection()!;
   if (formats) for (const b of ui.bubble.querySelectorAll<HTMLButtonElement>("button.cdoc-text-fmt")) b.classList.toggle("cdoc-text-on", commandOn(b.dataset.cmd!, s));
-  const w = ui.bubble.offsetWidth, h = ui.bubble.offsetHeight;
-  const top = rect.top - h - 8 < 4 ? rect.bottom + 8 : rect.top - h - 8;
-  ui.bubble.style.top = `${top}px`;
-  ui.bubble.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, rect.left + rect.width / 2 - w / 2))}px`;
+  return true;
 }
 function commandOn(cmd: string, s: Selection): boolean {
   try { return cmd === "code" ? !!inCode(s.anchorNode) : cmd === "link" ? !!s.anchorNode?.parentElement?.closest("a") : document.queryCommandState(cmd); } catch { return false; }
@@ -219,7 +219,7 @@ function setWriting(on: boolean, inst?: CdocText | null): void {
   ui.writebar.hidden = !on;
   lm()?.ui?.writing?.(on);
   lm()?.comments?.ui?.({ select: !on, hover: !on });
-  if (on) { ui.writingInst = inst ?? null; ui.bubble.hidden = true; updateWritebar(); ui.markFades(); } else { ui.writingInst = null; ui.writingId = null; closeBlockMenu(); }
+  if (on) { ui.writingInst = inst ?? null; ui.selBar?.update(); updateWritebar(); ui.markFades(); } else { ui.writingInst = null; ui.writingId = null; closeBlockMenu(); }
 }
 function writingTarget(): { inst: CdocText | null; id: string | null } {
   const inst = activeInst() || ui!.writingInst;

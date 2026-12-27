@@ -247,6 +247,10 @@ declare module "*/cdoc.js" {
   export function icon(name: string, cls?: string): SVGSVGElement;
   export function iconNames(): string[];
   export function debugMode(): boolean;
+  /** A bar of the page's own by selected text, placed steadily (the bubble of <cdoc-text>):
+   *  shown once the selection is made, above its first line (below without room), kept on that
+   *  side while shown, hidden while the text is out of sight. show(range) false hides it. */
+  export function selectionBar(el: HTMLElement, opts?: { show?: (range: Range) => boolean | void; gap?: number }): { update(): void; hide(): void; destroy(): void };
 }
 
 /** lm.js: optional bridges between the components and the page runtime (lm). */

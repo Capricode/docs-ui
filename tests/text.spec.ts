@@ -6,7 +6,7 @@ import { expect, mount, open } from "./helpers";
 async function withStore(page: Page, text: string, attrs = ""): Promise<void> {
   await mount(page, `<cdoc-text label="Notes" ${attrs}></cdoc-text>`);
   await page.evaluate(async (initial) => {
-    const { fromText } = await import("/ui/1.2.0/cdoc.js" as string);
+    const { fromText } = await import("/ui/1.3.0/cdoc.js" as string);
     const recs = new Map<string, unknown>((fromText(initial) as unknown[]).map((d, i) => ["s" + i, d]));
     const subs = new Set<(r: unknown[]) => void>();
     const all = () => [...recs].map(([id, data]) => ({ id, data }));
@@ -166,4 +166,24 @@ test("a block moves by dragging its handle", async ({ page }) => {
   await blocks.nth(2).hover();
   await page.locator("cdoc-text .cdoc-blk").nth(2).locator(".cdoc-blk-handle").dragTo(blocks.nth(0), { targetPosition: { x: 40, y: 2 } });
   await expect(page.locator("cdoc-text .cdoc-blk-content")).toHaveText(["Three", "One", "Two"]);
+});
+
+test("the bubble stays put: shown once the mouse is up, above the first line, steady", async ({ page }) => {
+  await withStore(page, "A first paragraph with enough words to select\nA second one below it");
+  const bubble = page.locator(".cdoc-text-bubble");
+  const first = await page.locator("cdoc-text .cdoc-blk-content").first().boundingBox();
+  const y = first!.y + first!.height / 2;
+  await page.mouse.move(first!.x + 2, y);
+  await page.mouse.down();
+  await page.mouse.move(first!.x + 80, y, { steps: 4 });
+  await page.mouse.move(first!.x + 200, y, { steps: 4 });
+  await expect(bubble).toBeHidden(); // not while dragging
+  await page.mouse.up();
+  await expect(bubble).toBeVisible();
+  const placed = (await bubble.boundingBox())!;
+  if (first!.y > placed.height + 16) expect(placed.y + placed.height).toBeLessThanOrEqual(first!.y);
+  await page.waitForTimeout(200);
+  expect(await bubble.boundingBox()).toEqual(placed);
+  await page.keyboard.press("ArrowRight");
+  await expect(bubble).toBeHidden();
 });
