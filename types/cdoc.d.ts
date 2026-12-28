@@ -289,4 +289,26 @@ declare module "*/lm.js" {
   }
   /** Connects a <cdoc-text> to a collection: store, comment anchors, read-only unless editable() (default: lm.canEdit), image blocks from the doc's files. */
   export function bindText(el: Element | string, collectionName: string, opts?: BindTextOptions): TextBinding;
+  /** A doc as lm.query finds it (lm.children.query: a node). */
+  export interface QueryDoc { id: string; title?: string; name?: string; fields?: Record<string, any>; parent?: { id: string; title: string } | null; [key: string]: unknown }
+  export interface BindQueryOptions {
+    /** lm.query's query (in, where, kind, depth, ids, templates, order_by); bindQuery adds search, search_in, limit and offset. With from: "children", lm.children's (kind, where, order_by). */
+    query?: Record<string, unknown>;
+    /** Searched node paths (default ["title", "name"]), e.g. "fields.number"; at most 16. */
+    searchIn?: string[];
+    /** A doc → its option (default { value: id, label: title }); null leaves it out. */
+    option?: (doc: QueryDoc) => CdocComboboxOption | null | undefined;
+    /** Docs per page while scrolling (default 50, at most 1000). */
+    limit?: number;
+    /** "query" (lm.query, default: docs below `in`) or "children" (the doc's own children). */
+    from?: "query" | "children";
+  }
+  /** Call it (or stop()) to let go of the combobox; reload() searches again. */
+  export interface QueryBinding {
+    (): void;
+    stop(): void;
+    reload(): void;
+  }
+  /** Autocomplete over docs: the <cdoc-combobox> searches lm.query (every typed word in one of searchIn, case and accents ignored, best first), pages as the list scrolls, and finds the labels of values chosen before by id. */
+  export function bindQuery(el: Element | string, opts?: BindQueryOptions): QueryBinding;
 }

@@ -1,6 +1,6 @@
 // selectionBar: a bar of the page's own (formatting, Comment …) by selected
 // text, placed steadily. <cdoc-text>'s bubble uses it; pages can too:
-//   import { selectionBar } from "/ui/1.3.1/cdoc.js";
+//   import { selectionBar } from "/ui/1.4.0/cdoc.js";
 //   const bar = selectionBar(el, { show: (range) => inMyEditor(range) });
 // Shown once the selection is made (not while the mouse is still dragging
 // it), above the selection's first line (below its last when there's no room

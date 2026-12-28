@@ -13,8 +13,8 @@ no build step for the page, nothing to configure.
 Capricode Docs serves every released version at `/ui/<version>/`:
 
 ```html
-<link rel="stylesheet" href="/ui/1.3.1/cdoc.css">
-<script type="module" src="/ui/1.3.1/cdoc.js"></script>
+<link rel="stylesheet" href="/ui/1.4.0/cdoc.css">
+<script type="module" src="/ui/1.4.0/cdoc.js"></script>
 
 <body class="cdoc">
   <main class="cdoc-page">
@@ -36,18 +36,18 @@ with relative URLs.
 ### From a classic script
 
 The doc frame is sandboxed and its base URL is `about:blank`, so a bare
-`import("/ui/1.3.1/lm.js")` in a classic `<script>` fails ("Failed to
+`import("/ui/1.4.0/lm.js")` in a classic `<script>` fails ("Failed to
 resolve module specifier"). Make the URL absolute first:
 
 ```js
-const { bindText } = await import(new URL("/ui/1.3.1/lm.js", document.baseURI).href);
+const { bindText } = await import(new URL("/ui/1.4.0/lm.js", document.baseURI).href);
 ```
 
 A `<script type="module">` with a static import works as it is:
 
 ```html
 <script type="module">
-  import { bindText } from "/ui/1.3.1/lm.js";
+  import { bindText } from "/ui/1.4.0/lm.js";
 </script>
 ```
 
@@ -61,7 +61,7 @@ elements. That's fine: properties set on an element before then
 | --- | --- |
 | `cdoc.css` | Tokens, base, parts, utilities, print, in cascade layers (`cdoc.tokens`, `cdoc.base`, `cdoc.components`, `cdoc.utilities`), so the page's own unlayered CSS always wins. |
 | `cdoc.js` | The three components, icons and menus. Loads as a module; defines the elements once (a second copy only warns). |
-| `lm.js` | Optional bridges to the page runtime `lm`: `recordStore`, `live`, `bindText`. |
+| `lm.js` | Optional bridges to the page runtime `lm`: `recordStore`, `live`, `bindText`, `bindQuery`. |
 | `cdoc.d.ts` | Types of the elements, their events and both modules (`/// <reference path=".../cdoc.d.ts" />`). |
 | `custom-elements.json` | Custom elements manifest (schema 2.1.0). |
 | `vscode.html-custom-data.json` | Tags, attributes and class names for VS Code (`"html.customData"`). |
@@ -219,7 +219,7 @@ A bar of your own (formatting, actions) by selected text, placed the way
 `<cdoc-text>` places its bubble:
 
 ```js
-import { selectionBar } from "/ui/1.3.1/cdoc.js";
+import { selectionBar } from "/ui/1.4.0/cdoc.js";
 const bar = selectionBar(document.querySelector("#bar"), {
   show: (range) => editor.contains(range.commonAncestorContainer),   // false: hidden; update buttons here
 });
@@ -339,7 +339,7 @@ With the page runtime, `bindText` wires this up (`presence: false` to turn it
 off):
 
 ```js
-import { bindText, setPresence } from "/ui/1.3.1/lm.js";
+import { bindText, setPresence } from "/ui/1.4.0/lm.js";
 
 bindText("#briefing", "briefing");   // carets in the briefing
 bindText("#terms", "terms");         // and in the terms, one shared state
@@ -354,7 +354,7 @@ lm.presence for their own things as well must go through lm.js:
 ### lm.js
 
 ```js
-import { recordStore, live, bindText } from "/ui/1.3.1/lm.js";
+import { recordStore, live, bindText } from "/ui/1.4.0/lm.js";
 // also: setPresence, presenceState, presenceAdapter (see "Other people's carets")
 
 bindText("#notes", "notes");            // store, comments, read-only for viewers, images from the doc's files
@@ -383,6 +383,40 @@ const quote = lm.db.collection("quote");
 const terms = bindText("#terms", "terms", { editable: () => quoteStatus() !== "accepted", placeholder: "Payment terms" });
 quote.subscribe(() => terms.refresh());
 ```
+
+### Autocomplete over docs: `bindQuery`
+
+For lists too big to load whole (hundreds of people, thousands of items,
+each a doc of its own), `bindQuery` lets a `<cdoc-combobox>` search
+`lm.query` as the viewer types: every word must appear in one of
+`searchIn` (case and accents ignored, any order), the best matches first;
+without text, the query's own order. It pages as the list scrolls and
+finds the labels of values chosen earlier by their ids.
+
+```js
+import { bindQuery } from "/ui/1.4.0/lm.js";
+
+const pick = document.querySelector("#item");      // <cdoc-combobox id="item" placeholder="Equipment">
+bindQuery(pick, {
+  query: { where: { "fields.type": "equipment" }, order_by: "title" },
+  searchIn: ["title", "fields.number", "fields.manufacturer"],
+  option: (d) => ({ value: d.id, label: d.title, hint: `#${d.fields.number}`, group: d.fields.category }),
+});
+pick.addEventListener("cdoc-change", (e) => save(e.detail.value));
+```
+
+| Option | |
+| --- | --- |
+| `query` | `lm.query`'s query (`in`, `where`, `kind`, `depth`, `ids`, `templates`, `order_by`); `search`, `search_in`, `limit` and `offset` are added. |
+| `searchIn: string[]` | Node paths searched (default `["title", "name"]`), e.g. `"fields.number"`; strings, numbers and lists of them. |
+| `option: (doc) => option \| null` | The option of a doc (default `{ value: id, label: title }`); `null` leaves it out. |
+| `limit` | Docs per page while scrolling (default 50). |
+| `from: "query" \| "children"` | `lm.query` (default) or the doc's own children (`lm.children.query`). |
+
+It returns a binding: `binding.reload()` searches again (after the docs
+changed), `binding()` or `binding.stop()` lets go of the combobox. With
+`multiple` and `creatable` it works the same; `cdoc-create` is still yours
+to handle.
 
 ## Warnings
 

@@ -3,6 +3,16 @@
 All notable changes to cdoc. Versions follow semantic versioning; a released
 version never changes (pages link `/ui/<version>/`).
 
+## 1.4.0 — 2026-12-27
+
+- **`bindQuery(combobox, { query, searchIn, option, limit, from })`**
+  (lm.js): autocomplete over docs. The `<cdoc-combobox>` searches `lm.query`
+  (`search` and `search_in`, Capricode Docs from 2026-12-27: every typed word
+  in one of the fields, case and accents ignored, best matches first) as the
+  viewer types, pages as the list scrolls (`more`), and finds the labels of
+  values chosen before by id (`resolve`). Without text, the query's own
+  order. `from: "children"` searches the doc's own children instead.
+
 ## 1.3.1 — 2026-12-27
 
 - **Fix**: `<cdoc-text>` offers Comment (selection bubble, phone write bar,

@@ -2,10 +2,12 @@
 // page runtime (`lm`). Uses only its public API; nothing here is needed to
 // use cdoc.js.
 //
-//   import { recordStore, live, bindText } from "/ui/1.3.1/lm.js";
+//   import { recordStore, live, bindText, bindQuery } from "/ui/1.4.0/lm.js";
 //   text.store = recordStore("notes");            // or recordStore(lm.db.collection("notes"))
 //   const draw = live(main, render);              // draw again, but not while someone types
 //   lm.db.collection("tasks").subscribe(draw);
+//   bindQuery(combobox, { query: { where: { "fields.type": "equipment" } },   // autocomplete over lm.query
+//     searchIn: ["title", "fields.number"], option: (d) => ({ value: d.id, label: d.title, hint: d.fields.number }) });
 import type { TextRecord, TextStore } from "./text/editor";
 import type { PresencePerson, TextPresenceAdapter } from "./text/presence";
 
@@ -16,8 +18,13 @@ interface LmCollection {
   set(id: string, data: unknown): Promise<unknown>;
   delete(id: string): Promise<unknown>;
 }
+/** A doc as lm.query finds it (lm.children.query: a node). */
+export interface QueryDoc { id: string; title?: string; name?: string; fields?: Record<string, unknown>; parent?: { id: string; title: string } | null; [key: string]: unknown }
+type QueryResult = QueryDoc[] & { total?: number };
 interface Lm {
   ready?: Promise<unknown>;
+  query?: (q: Record<string, unknown>) => Promise<QueryResult>;
+  children?: { query?: (q: Record<string, unknown>) => Promise<{ children: QueryDoc[]; total: number }> };
   canEdit?: boolean;
   db: { collection(name: string): LmCollection };
   refs?: Record<string, { url?: string | null; missing?: boolean } | undefined> & { subscribe?: (cb: () => void) => () => void };
@@ -207,4 +214,92 @@ export function bindText(el: Element | string, collectionName: string, opts: Bin
   const off = lm.refs?.subscribe?.(() => text.refresh());
   const stop = () => { if (typeof off === "function") off(); if (opts.presence !== false) text.presence = null; };
   return Object.assign(() => stop(), { stop, refresh });
+}
+
+// ------------------------------------------------------------ autocomplete over queries
+
+/** An option of <cdoc-combobox> (as in cdoc.d.ts). */
+export interface QueryOption { value: string; label: string; hint?: string; group?: string; disabled?: boolean; marked?: boolean; keywords?: string }
+
+/** Options of bindQuery. */
+export interface BindQueryOptions {
+  /** lm.query's query (in, where, kind, depth, ids, templates, order_by); bindQuery adds search, search_in, limit and offset. With from: "children", lm.children's (kind, where, order_by). */
+  query?: Record<string, unknown>;
+  /** Searched node paths (default ["title", "name"]), e.g. "fields.number"; at most 16. */
+  searchIn?: string[];
+  /** A doc → its option (default { value: id, label: title }); null leaves it out. */
+  option?: (doc: QueryDoc) => QueryOption | null | undefined;
+  /** Docs per page while scrolling (default 50, at most 1000). */
+  limit?: number;
+  /** "query" (lm.query, default: docs below `in`) or "children" (the doc's own children, lm.children.query). */
+  from?: "query" | "children";
+}
+
+/** What bindQuery returns: call it (or stop()) to let go of the combobox; reload() searches again (after the docs changed). */
+export interface QueryBinding {
+  (): void;
+  stop(): void;
+  reload(): void;
+}
+
+interface ComboboxLike extends HTMLElement {
+  search: ((q: string, ctx: { signal: AbortSignal; offset: number }) => Promise<unknown>) | null;
+  resolve: ((values: string[]) => Promise<QueryOption[]>) | null;
+  reload?: () => void;
+}
+
+/**
+ * Autocomplete over docs: a <cdoc-combobox> searches lm.query (or the doc's
+ * children) as the viewer types. Every typed word must appear in one of
+ * `searchIn` (case and accents ignored), best matches first; without text,
+ * the query's own order. Pages as the list scrolls, and finds the labels of
+ * values chosen earlier (by id). For lists too big to load whole: thousands
+ * of docs, each a person, a product, an item of equipment.
+ */
+export function bindQuery(el: Element | string, opts: BindQueryOptions = {}): QueryBinding {
+  const cb = (typeof el === "string" ? document.querySelector(el) : el) as ComboboxLike | null;
+  if (!cb || cb.localName !== "cdoc-combobox") throw new Error("cdoc lm.js: bindQuery needs a <cdoc-combobox> element");
+  if (opts.option != null && typeof opts.option !== "function") throw new Error("cdoc lm.js: bindQuery's option must be a function (doc) => { value, label }");
+  const lm = runtime();
+  const children = opts.from === "children";
+  if (children ? !lm.children?.query : !lm.query) throw new Error(`cdoc lm.js: the page runtime has no ${children ? "lm.children.query" : "lm.query"}`);
+  const base = { ...(opts.query || {}) };
+  for (const k of ["search", "search_in", "limit", "offset"]) delete base[k];
+  const limit = Math.max(1, Math.min(1000, Math.floor(opts.limit || 50)));
+  const searchIn = opts.searchIn?.length ? opts.searchIn : undefined;
+  const toOption = (d: QueryDoc): QueryOption | null => {
+    const o = opts.option ? opts.option(d) : { value: d.id, label: String(d.title ?? d.name ?? d.id) };
+    return o && o.value != null ? { ...o, value: String(o.value), label: String(o.label ?? o.value) } : null;
+  };
+  const run = async (q: Record<string, unknown>): Promise<{ docs: QueryDoc[]; total: number }> => {
+    await lm.ready;
+    if (children) { const r = await lm.children!.query!(q); return { docs: r.children || [], total: r.total ?? (r.children || []).length }; }
+    const r = await lm.query!(q);
+    return { docs: Array.from(r || []), total: typeof r?.total === "number" ? r.total : (r || []).length };
+  };
+  const search = async (text: string, ctx: { signal: AbortSignal; offset: number }) => {
+    const words = String(text || "").trim();
+    const q: Record<string, unknown> = { ...base, limit, offset: ctx?.offset || 0 };
+    // Typed text: best matches first (the query's order_by would hide them).
+    if (words) { q.search = words; if (searchIn) q.search_in = searchIn; delete q.order_by; }
+    const { docs, total } = await run(q);
+    const options = docs.map(toOption).filter((o): o is QueryOption => !!o);
+    return { options, more: (ctx?.offset || 0) + docs.length < total };
+  };
+  // Labels of values chosen before (not on the first page of results): by id.
+  const resolve = async (values: string[]) => {
+    if (!values.length) return [];
+    if (children) {
+      const { docs } = await run({ ...base, where: { ...((base.where as object) || {}), id: { in: values } }, limit: Math.min(1000, values.length) });
+      return docs.map(toOption).filter((o): o is QueryOption => !!o);
+    }
+    const ids = values.filter((v) => /^[0-9a-f-]{36}$/i.test(v));
+    if (!ids.length) return [];
+    const { docs } = await run({ ...base, ids, limit: Math.min(1000, ids.length) });
+    return docs.map(toOption).filter((o): o is QueryOption => !!o);
+  };
+  cb.search = search;
+  cb.resolve = resolve;
+  const stop = () => { if (cb.search === search) cb.search = null; if (cb.resolve === resolve) cb.resolve = null; };
+  return Object.assign(() => stop(), { stop, reload: () => cb.reload?.() });
 }

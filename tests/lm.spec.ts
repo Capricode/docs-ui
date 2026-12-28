@@ -26,7 +26,7 @@ test.beforeEach(async ({ page }) => {
 test("bindText: the collection's blocks, read-only for viewers, comment anchors", async ({ page }) => {
   await mount(page, `<cdoc-text label="Notes"></cdoc-text>`);
   await page.evaluate(async () => {
-    const { bindText } = await import("/ui/1.3.1/lm.js" as string);
+    const { bindText } = await import("/ui/1.4.0/lm.js" as string);
     bindText("cdoc-text", "notes");
   });
   const c = page.locator("cdoc-text .cdoc-blk-content").first();
@@ -41,7 +41,7 @@ test("recordStore writes through to the collection", async ({ page }) => {
   await mount(page, `<cdoc-text label="Notes"></cdoc-text>`);
   await page.evaluate(async () => {
     (window as any).lm.canEdit = true;
-    const { recordStore } = await import("/ui/1.3.1/lm.js" as string);
+    const { recordStore } = await import("/ui/1.4.0/lm.js" as string);
     document.querySelector("cdoc-text")!.store = recordStore("notes");
   });
   await page.locator("cdoc-text .cdoc-blk-content").first().click();
@@ -54,7 +54,7 @@ test("recordStore writes through to the collection", async ({ page }) => {
 test("live: draws once per frame and waits while someone types", async ({ page }) => {
   await mount(page, `<div id="box"><input name="q"><button>b</button></div>`);
   await page.evaluate(async () => {
-    const { live } = await import("/ui/1.3.1/lm.js" as string);
+    const { live } = await import("/ui/1.4.0/lm.js" as string);
     (window as any).draws = 0;
     (window as any).draw = live(document.getElementById("box")!, () => (window as any).draws++);
   });
@@ -74,7 +74,7 @@ test("bindText: editable() decides, refresh() asks again; options pass through",
     const w = window as any;
     w.lm.canEdit = true;
     w.accepted = true;
-    const { bindText } = await import(new URL("/ui/1.3.1/lm.js", document.baseURI).href);
+    const { bindText } = await import(new URL("/ui/1.4.0/lm.js", document.baseURI).href);
     w.binding = bindText("cdoc-text", "notes", { editable: () => !w.accepted, placeholder: "Terms", label: "Quote terms", empty: "No terms", collection: false, pickImage: false });
   });
   const el = page.locator("cdoc-text");
@@ -88,4 +88,53 @@ test("bindText: editable() decides, refresh() asks again; options pass through",
   expect(await page.evaluate(() => (document.querySelector("cdoc-text") as any).pickImage)).toBeNull();
   await page.evaluate(() => { (window as any).accepted = false; (window as any).binding.refresh(); });
   await expect(c).toHaveAttribute("contenteditable", "true");
+});
+
+test("bindQuery: autocomplete over lm.query, paged, labels of earlier values by id", async ({ page }) => {
+  await mount(page, `<cdoc-combobox label="Equipment" value="00000000-0000-4000-8000-000000000003"></cdoc-combobox>`);
+  await page.evaluate(async () => {
+    const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+    const docs = [
+      { id: id(1), title: "Sony FX6", fields: { type: "equipment", number: "1236" } },
+      { id: id(2), title: "Tripod Sachtler", fields: { type: "equipment", number: "17" } },
+      { id: id(3), title: "Kabeltrommel Müller", fields: { type: "equipment", number: "400" } },
+      ...Array.from({ length: 60 }, (_, i) => ({ id: id(100 + i), title: `Cable ${i + 1}`, fields: { type: "equipment", number: String(500 + i) } })),
+      { id: id(9), title: "Sony meeting", fields: { type: "note" } },
+    ];
+    (window as any).queries = [];
+    (window as any).lm.query = async (q: any) => {
+      (window as any).queries.push(q);
+      const fold = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+      let r = docs.filter((d) => !q.where || d.fields.type === q.where["fields.type"]).filter((d) => !q.ids || q.ids.includes(d.id));
+      if (q.search) r = r.filter((d) => fold(q.search).split(/\s+/).every((w) => (q.search_in || ["title"]).some((p: string) => fold(String(p === "title" ? d.title : (d.fields as any)[p.slice(7)] ?? "")).includes(w))));
+      const page = Object.assign(r.slice(q.offset || 0, (q.offset || 0) + (q.limit || 200)), { total: r.length });
+      return page;
+    };
+    const { bindQuery } = await import("/ui/1.4.0/lm.js" as string);
+    bindQuery("cdoc-combobox", { query: { where: { "fields.type": "equipment" }, order_by: "title" }, searchIn: ["title", "fields.number"],
+      option: (d: any) => ({ value: d.id, label: d.title, hint: `#${d.fields.number}` }) });
+  });
+  const input = page.getByRole("combobox", { name: "Equipment" });
+  // The value chosen before gets its label by id.
+  await expect.poll(() => page.evaluate(() => (window as any).queries.some((q: any) => q.ids))).toBe(true);
+  await expect(input).toHaveValue("Kabeltrommel Müller");
+  await input.click();
+  await expect(page.getByRole("option").first()).toBeVisible();
+  // Without text: the query's order; typed text: search and search_in, no order_by.
+  let q = await page.evaluate(() => (window as any).queries.at(-1));
+  expect([q.order_by, q.search, q.limit, q.offset]).toEqual(["title", undefined, 50, 0]);
+  await input.fill("muller");
+  await expect(page.getByRole("option")).toHaveCount(1);
+  await expect(page.getByRole("option").first()).toContainText("Kabeltrommel Müller");
+  q = await page.evaluate(() => (window as any).queries.at(-1));
+  expect([q.search, q.search_in, q.order_by]).toEqual(["muller", ["title", "fields.number"], undefined]);
+  await input.fill("123");
+  await expect(page.getByRole("option")).toHaveText([/Sony FX6/]); // number 1236
+  await page.getByRole("option", { name: /Sony FX6/ }).click();
+  await expect(page.locator("cdoc-combobox")).toHaveJSProperty("value", "00000000-0000-4000-8000-000000000001");
+  // Paging: more than one page of cables loads as the list scrolls.
+  await input.fill("cable");
+  await expect.poll(() => page.evaluate(() => (window as any).queries.filter((x: any) => x.search === "cable").length)).toBeGreaterThan(0);
+  await page.locator("cdoc-combobox [role=listbox]").evaluate((l) => l.scrollTo(0, l.scrollHeight));
+  await expect.poll(() => page.evaluate(() => (window as any).queries.some((x: any) => x.search === "cable" && x.offset === 50))).toBe(true);
 });
