@@ -13,8 +13,8 @@ no build step for the page, nothing to configure.
 Capricode Docs serves every released version at `/ui/<version>/`:
 
 ```html
-<link rel="stylesheet" href="/ui/1.4.0/cdoc.css">
-<script type="module" src="/ui/1.4.0/cdoc.js"></script>
+<link rel="stylesheet" href="/ui/1.5.0/cdoc.css">
+<script type="module" src="/ui/1.5.0/cdoc.js"></script>
 
 <body class="cdoc">
   <main class="cdoc-page">
@@ -36,18 +36,18 @@ with relative URLs.
 ### From a classic script
 
 The doc frame is sandboxed and its base URL is `about:blank`, so a bare
-`import("/ui/1.4.0/lm.js")` in a classic `<script>` fails ("Failed to
+`import("/ui/1.5.0/lm.js")` in a classic `<script>` fails ("Failed to
 resolve module specifier"). Make the URL absolute first:
 
 ```js
-const { bindText } = await import(new URL("/ui/1.4.0/lm.js", document.baseURI).href);
+const { bindText } = await import(new URL("/ui/1.5.0/lm.js", document.baseURI).href);
 ```
 
 A `<script type="module">` with a static import works as it is:
 
 ```html
 <script type="module">
-  import { bindText } from "/ui/1.4.0/lm.js";
+  import { bindText } from "/ui/1.5.0/lm.js";
 </script>
 ```
 
@@ -89,10 +89,10 @@ their part (`.cdoc-btn.primary`, `.cdoc-pill.ok`). The full list with
 descriptions is in `vscode.html-custom-data.json` (and completes in VS Code).
 
 - Page: `cdoc` (on `<body>`), `cdoc-page`, `cdoc-head`, `cdoc-section`, `cdoc-section-head`, `cdoc-label`
-- Controls: `cdoc-btn` (`primary`, `danger`, `ghost`, `link`, `sm`, `icon`, `block`; `aria-busy` spinner), `cdoc-btns`, `cdoc-input`, `cdoc-field` (`.optional`), `cdoc-hint`, `cdoc-error`, `cdoc-form` (`cols`), `cdoc-affix`, `cdoc-check`, `cdoc-checks`, `cdoc-switch`, `cdoc-switch-row`, `cdoc-seg`, `cdoc-tabs`, `cdoc-tabset` + `cdoc-tab-panels` (tabs with radios, no script)
+- Controls: `cdoc-btn` (`primary`, `danger`, `ghost`, `link`, `sm`, `icon`, `block`; `aria-busy` spinner), `cdoc-btns`, `cdoc-input`, `cdoc-field` (`.optional`), `cdoc-hint`, `cdoc-error`, `cdoc-form` (`cols`), `cdoc-affix`, `cdoc-check`, `cdoc-checks`, `cdoc-switch`, `cdoc-switch-row`, `cdoc-handle` (drag handle, `sortable`), `cdoc-seg`, `cdoc-tabs`, `cdoc-tabset` + `cdoc-tab-panels` (tabs with radios, no script)
 - Data: `cdoc-table-wrap` (`--cdoc-table-height`), `cdoc-table` (`.num`, `.muted`, sticky head), `cdoc-pill` (`ok`, `warn`, `bad`, `info`, `plain`, `outline`), `cdoc-chips`/`cdoc-chip`, `cdoc-tag`, `cdoc-avatar`, `cdoc-avatars`, `cdoc-kpis`/`cdoc-kpi`, `cdoc-card`, `cdoc-facts`, `cdoc-list`/`cdoc-row`
 - Layout: `cdoc-stack`, `cdoc-inline`, `cdoc-spacer`, `cdoc-grow`, `cdoc-cols`, `cdoc-sidebar`, `cdoc-board`/`cdoc-board-col`/`cdoc-board-card`
-- Overlays: `cdoc-dialog` (centred; a bottom sheet on phones), `cdoc-dialog-body`, `cdoc-menu` (a `popover`; an action sheet on phones), `cdoc-details`
+- Overlays: `cdoc-dialog` (centred; a bottom sheet on phones, above the on-screen keyboard; `formDialog`/`confirmDialog` make one in code), `cdoc-dialog-body`, `cdoc-menu` (a `popover`; an action sheet on phones), `cdoc-details`
 - Feedback: `cdoc-empty`, `cdoc-notice` (`ok`, `warn`, `bad`, `conflict`)
 - Utilities: `cdoc-muted`, `cdoc-faint`, `cdoc-danger`, `cdoc-num`, `cdoc-tnum`, `cdoc-right`, `cdoc-nowrap`, `cdoc-truncate`, `cdoc-sr-only`, `cdoc-hide-sm`, `cdoc-show-sm`, `cdoc-print-only`, `cdoc-no-print`
 
@@ -118,7 +118,7 @@ is inside the script. `icon("plus")` makes one in code; `iconNames()` lists them
 
 The sprite is the app's (`src/icons/app.svg`, synced from Capricode Docs)
 plus a few of cdoc's own in the same style (`src/icons/cdoc.svg`): `printer`,
-`calendar`, `phone`, `map-pin`, `mail`. The demo shows them all.
+`calendar`, `phone`, `map-pin`, `mail`, `grip`. The demo shows them all.
 
 ### Menus
 
@@ -219,7 +219,7 @@ A bar of your own (formatting, actions) by selected text, placed the way
 `<cdoc-text>` places its bubble:
 
 ```js
-import { selectionBar } from "/ui/1.4.0/cdoc.js";
+import { selectionBar } from "/ui/1.5.0/cdoc.js";
 const bar = selectionBar(document.querySelector("#bar"), {
   show: (range) => editor.contains(range.commonAncestorContainer),   // false: hidden; update buttons here
 });
@@ -231,6 +231,65 @@ dragging), above the selection's first line (below its last when there's no
 room in the visible part of the frame), stays on that side while shown,
 follows the text on scroll and hides while the text is out of sight. Clicks
 on the bar keep the selection.
+
+### `formDialog` and `confirmDialog`
+
+cdoc's dialog made in code, for what needs a decision (making something new,
+confirming what can't be undone), instead of `prompt()` and `confirm()`:
+
+```js
+import { formDialog, confirmDialog } from "/ui/1.5.0/cdoc.js";
+const v = await formDialog({
+  title: "New page", ok: "Create page",
+  fields: [
+    { key: "title", label: "Title", required: true, placeholder: "e.g. About us" },
+    { key: "nav", label: "Show in the menu", type: "switch", value: true },
+  ],
+});
+if (v) createPage(v.title, v.nav);               // null: cancelled
+
+if (await confirmDialog({ title: "Delete “Home”?", ok: "Delete", danger: true })) …
+```
+
+Field types: `text` (default), `textarea`, `number`, `email`, `url`, `date`,
+`select` (`options: [[value, label], …]`), `checkbox`, `switch`; `value`,
+`required`, `placeholder`, `hint`. Content of your own goes in `body` (an
+element), with `values()` merged into the result and `validate()` (false or
+a message keeps the dialog open). `className` adds classes to the `<dialog>`. Labels: `ok`, `cancel`, `closeLabel`,
+`missing(label)` for the message under an empty required field. `danger`
+makes OK red, and in `confirmDialog` starts the focus on Cancel so Enter
+doesn't delete.
+
+Modal, Esc/✕/Cancel cancel, Enter in a line of text is OK. On phones it's a
+bottom sheet that sits above the on-screen keyboard (the page runtime's
+`--lm-keyboard`; plain `.cdoc-dialog`s too) and focuses its first field only
+once it has slid in, without scrolling: iOS otherwise opens the keyboard
+over the sheet.
+
+### `sortable`
+
+A list reordered by its handles, dragged (mouse, touch, pen) or with Alt+↑ /
+Alt+↓ on a focused handle:
+
+```html
+<ul id="steps">
+  <li data-id="a"><button type="button" class="cdoc-handle" data-id="a" aria-label="Move Rigging"><svg class="cdoc-i" data-icon="grip"></svg></button> Rigging</li>
+  …
+</ul>
+```
+```js
+import { sortable, moved, keepFocus } from "/ui/1.5.0/cdoc.js";
+const s = sortable(document.querySelector("#steps"), {
+  item: "li[data-id]",                         // handle: ".cdoc-handle" by default
+  onMove(from, to) { save(moved(steps, from, to)); },
+});
+// redraw (not while s.active) with keepFocus(list, ".cdoc-handle", draw); s.destroy()
+```
+
+While dragging, the item moves in the DOM (`.cdoc-dragging`, the list
+`.cdoc-sorting`) and the window scrolls along near its edges; `onMove` runs
+once on release with the indexes among the items. A keyboard move is said to
+screen readers (`announce(place, count)` for your own words).
 
 ### `<cdoc-text>`
 
@@ -339,7 +398,7 @@ With the page runtime, `bindText` wires this up (`presence: false` to turn it
 off):
 
 ```js
-import { bindText, setPresence } from "/ui/1.4.0/lm.js";
+import { bindText, setPresence } from "/ui/1.5.0/lm.js";
 
 bindText("#briefing", "briefing");   // carets in the briefing
 bindText("#terms", "terms");         // and in the terms, one shared state
@@ -354,7 +413,7 @@ lm.presence for their own things as well must go through lm.js:
 ### lm.js
 
 ```js
-import { recordStore, live, bindText } from "/ui/1.4.0/lm.js";
+import { recordStore, live, bindText } from "/ui/1.5.0/lm.js";
 // also: setPresence, presenceState, presenceAdapter (see "Other people's carets")
 
 bindText("#notes", "notes");            // store, comments, read-only for viewers, images from the doc's files
@@ -394,7 +453,7 @@ without text, the query's own order. It pages as the list scrolls and
 finds the labels of values chosen earlier by their ids.
 
 ```js
-import { bindQuery } from "/ui/1.4.0/lm.js";
+import { bindQuery } from "/ui/1.5.0/lm.js";
 
 const pick = document.querySelector("#item");      // <cdoc-combobox id="item" placeholder="Equipment">
 bindQuery(pick, {

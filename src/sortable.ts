@@ -1,0 +1,131 @@
+// sortable: a list reordered by its handles, dragged (mouse, touch, pen:
+// pointer events, so phones too) or with Alt+↑ / Alt+↓ on a focused handle
+// (the keyboard's way, so no ↑↓ buttons are needed).
+//
+//   import { sortable, moved, keepFocus } from "/ui/1.5.0/cdoc.js";
+//   const s = sortable(list, { item: "li[data-id]", handle: ".cdoc-handle",
+//     onMove(from, to) { save(moved(items, from, to)); } });
+//   // s.active: true while something is dragged (don't redraw then); s.destroy()
+//
+// A handle: <button type="button" class="cdoc-handle" data-id="…"
+// aria-label="Move …"><svg class="cdoc-i" data-icon="grip"></svg></button>.
+// While dragging, the item moves in the DOM (.cdoc-dragging, the list
+// .cdoc-sorting) and the window scrolls along near its edges; on release
+// onMove(from, to) gets the indexes among the items (to: its new place) and
+// the page saves and redraws. Redraw with keepFocus so a keyboard user's
+// focus stays on the handle they moved.
+
+export interface SortableOptions {
+  /** Selector of the items, inside the list. */
+  item: string;
+  /** Selector of the handles, inside an item (".cdoc-handle"). */
+  handle?: string;
+  /** Called once on release (or per Alt+arrow) when the item's place changed. */
+  onMove: (from: number, to: number) => void;
+  /** Said to screen readers after a keyboard move (`Moved to place ${n} of ${count}.`). */
+  announce?: (place: number, count: number) => string;
+}
+export interface Sortable { readonly active: boolean; destroy(): void }
+
+let live: HTMLElement | null = null;
+function say(text: string): void {
+  if (!live || !live.isConnected) {
+    live = document.createElement("div");
+    live.setAttribute("aria-live", "polite");
+    live.className = "cdoc-sr-only";
+    document.body.append(live);
+  }
+  live.textContent = "";
+  setTimeout(() => { if (live) live.textContent = text; }, 30);
+}
+
+export function sortable(list: HTMLElement, o: SortableOptions): Sortable {
+  const handle = o.handle || ".cdoc-handle";
+  let active = false;
+  const rows = () => [...list.querySelectorAll<HTMLElement>(o.item)];
+
+  const down = (e: PointerEvent) => {
+    const h = (e.target as Element).closest?.(handle);
+    if (!h || !list.contains(h) || (e.pointerType === "mouse" && e.button !== 0)) return;
+    const row = h.closest<HTMLElement>(o.item);
+    if (!row) return;
+    e.preventDefault();
+    const from = rows().indexOf(row);
+    let to = from;
+    let y = e.clientY;
+    active = true;
+    row.classList.add("cdoc-dragging");
+    list.classList.add("cdoc-sorting");
+    let raf = 0;
+    const place = () => {
+      const others = rows().filter((r) => r !== row);
+      let i = others.findIndex((r) => { const b = r.getBoundingClientRect(); return y < b.top + b.height / 2; });
+      if (i < 0) i = others.length;
+      if (i === to) return;
+      if (others[i]) others[i].before(row);
+      else others[others.length - 1]?.after(row);
+      to = i;
+    };
+    const scroll = () => {
+      // Near the top or bottom of the window: scroll along.
+      const edge = 48;
+      const dy = y < edge ? -12 : y > innerHeight - edge ? 12 : 0;
+      if (dy) { scrollBy(0, dy); place(); raf = requestAnimationFrame(scroll); } else raf = 0;
+    };
+    // On the window, not the handle: moving the row in the DOM loses a pointer capture.
+    const move = (ev: PointerEvent) => { if (ev.pointerId !== e.pointerId) return; y = ev.clientY; place(); if (!raf) raf = requestAnimationFrame(scroll); };
+    const up = (ev: PointerEvent) => {
+      if (ev.pointerId !== e.pointerId) return;
+      removeEventListener("pointermove", move);
+      removeEventListener("pointerup", up);
+      removeEventListener("pointercancel", up);
+      cancelAnimationFrame(raf);
+      row.classList.remove("cdoc-dragging");
+      list.classList.remove("cdoc-sorting");
+      active = false;
+      if (to !== from) o.onMove(from, to);
+    };
+    addEventListener("pointermove", move);
+    addEventListener("pointerup", up);
+    addEventListener("pointercancel", up);
+  };
+
+  const key = (e: KeyboardEvent) => {
+    const h = (e.target as Element).closest?.<HTMLElement>(handle);
+    if (!h || !list.contains(h) || !e.altKey || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
+    e.preventDefault();
+    const all = rows();
+    const from = all.indexOf(h.closest<HTMLElement>(o.item)!);
+    const to = from + (e.key === "ArrowUp" ? -1 : 1);
+    if (from < 0 || to < 0 || to >= all.length) return;
+    // Moved here at once (the focus stays on the handle), then saved.
+    if (to < from) all[to].before(all[from]);
+    else all[to].after(all[from]);
+    h.focus();
+    say((o.announce || ((n, c) => `Moved to place ${n} of ${c}.`))(to + 1, all.length));
+    o.onMove(from, to);
+  };
+
+  list.addEventListener("pointerdown", down);
+  list.addEventListener("keydown", key);
+  return {
+    get active() { return active; },
+    destroy() { list.removeEventListener("pointerdown", down); list.removeEventListener("keydown", key); },
+  };
+}
+
+/** A copy of the list with one element moved (onMove's from, to). */
+export function moved<T>(list: readonly T[], from: number, to: number): T[] {
+  const out = [...list];
+  const [x] = out.splice(from, 1);
+  out.splice(to, 0, x);
+  return out;
+}
+
+/** Runs draw() and puts the focus back on the handle that had it (found again by its data-id). */
+export function keepFocus(list: HTMLElement, handle: string, draw: () => void): void {
+  const a = document.activeElement as HTMLElement | null;
+  const id = a?.closest?.(handle) && list.contains(a) ? a.dataset.id : null;
+  draw();
+  if (id) list.querySelector<HTMLElement>(`${handle}[data-id="${CSS.escape(id)}"]`)?.focus();
+}

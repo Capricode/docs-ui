@@ -2,8 +2,8 @@
 // pages. Import it once (it registers the elements); style comes from
 // cdoc.css, which every component needs.
 //
-//   <link rel="stylesheet" href="/ui/1.4.0/cdoc.css">
-//   <script type="module" src="/ui/1.4.0/cdoc.js"></script>
+//   <link rel="stylesheet" href="/ui/1.5.0/cdoc.css">
+//   <script type="module" src="/ui/1.5.0/cdoc.js"></script>
 import { CdocCombobox } from "./combobox";
 import { CdocDateRange } from "./date-range";
 import { CdocText } from "./text/editor";
@@ -12,8 +12,12 @@ import { icon, iconNames, watchIcons } from "./icons";
 import { watchMenus } from "./menus";
 import { debugMode } from "./debug";
 import { selectionBar } from "./selection-bar";
+import { formDialog, confirmDialog } from "./dialog";
+import { sortable, moved, keepFocus } from "./sortable";
 
-export { CdocCombobox, CdocDateRange, CdocText, fromText, icon, iconNames, debugMode, selectionBar };
+export { CdocCombobox, CdocDateRange, CdocText, fromText, icon, iconNames, debugMode, selectionBar, formDialog, confirmDialog, sortable, moved, keepFocus };
+export type { DialogField, DialogFieldType, FormDialogOptions, ConfirmDialogOptions } from "./dialog";
+export type { Sortable, SortableOptions } from "./sortable";
 export type { SelectionBar, SelectionBarOptions } from "./selection-bar";
 export type { ComboboxOption, ComboboxSearch, ComboboxResolve, ComboboxChangeDetail, ComboboxCreateDetail, ComboboxSearchDetail } from "./combobox";
 export type { DateRangeValue, DateRangePreset, DateRangeChangeDetail } from "./date-range";

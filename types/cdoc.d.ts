@@ -251,6 +251,43 @@ declare module "*/cdoc.js" {
    *  shown once the selection is made, above its first line (below without room), kept on that
    *  side while shown, hidden while the text is out of sight. show(range) false hides it. */
   export function selectionBar(el: HTMLElement, opts?: { show?: (range: Range) => boolean | void; gap?: number }): { update(): void; hide(): void; destroy(): void };
+
+  /** A field of formDialog. */
+  export interface DialogField {
+    /** The key of the value in the result. */
+    key: string;
+    label?: string;
+    /** "text" by default. */
+    type?: "text" | "textarea" | "number" | "email" | "url" | "date" | "select" | "checkbox" | "switch";
+    /** Starting value (a boolean for checkbox and switch). */
+    value?: string | number | boolean | null;
+    required?: boolean;
+    placeholder?: string;
+    hint?: string;
+    /** For "select": [value, label] pairs or { value, label }. */
+    options?: ([string, string] | { value: string; label: string })[];
+  }
+  /** A dialog with fields (cdoc's .cdoc-dialog, a bottom sheet above the keyboard on phones) instead of
+   *  prompt(): resolves to the values by key, or null when cancelled (Esc, ✕, Cancel). Required fields
+   *  must be filled before OK; Enter in a line of text is OK. On phones the first field is focused once
+   *  the sheet has slid in. body/values/validate: content of your own taking part. */
+  export function formDialog(o: {
+    title: string; text?: string; fields?: DialogField[];
+    body?: HTMLElement; values?: () => Record<string, unknown>; validate?: () => boolean | string | void;
+    ok?: string; cancel?: string; danger?: boolean; wide?: boolean; className?: string;
+    focus?: HTMLElement | "ok" | "cancel" | "first"; closeLabel?: string; missing?: (label: string) => string;
+  }): Promise<Record<string, unknown> | null>;
+  /** A yes/no question instead of confirm(): true for OK. danger: red OK, focus starts on Cancel. */
+  export function confirmDialog(o: { title: string; text?: string; ok?: string; cancel?: string; danger?: boolean; closeLabel?: string; className?: string }): Promise<boolean>;
+
+  /** A list reordered by its handles (.cdoc-handle with the "grip" icon): dragged with mouse, touch or pen,
+   *  or Alt+↑/↓ on a focused handle. onMove(from, to) once per move with indexes among the items; the
+   *  item moves in the DOM meanwhile (.cdoc-dragging, the list .cdoc-sorting). active: while dragging. */
+  export function sortable(list: HTMLElement, o: { item: string; handle?: string; onMove: (from: number, to: number) => void; announce?: (place: number, count: number) => string }): { readonly active: boolean; destroy(): void };
+  /** A copy of the list with one element moved (onMove's from, to). */
+  export function moved<T>(list: readonly T[], from: number, to: number): T[];
+  /** Runs draw() and puts the focus back on the handle that had it (by its data-id). */
+  export function keepFocus(list: HTMLElement, handle: string, draw: () => void): void;
 }
 
 /** lm.js: optional bridges between the components and the page runtime (lm). */

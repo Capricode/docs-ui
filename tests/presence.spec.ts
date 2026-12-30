@@ -126,7 +126,7 @@ test("lm.js: two bound editors and the page's own part merge into one lm.presenc
     const subs = new Set<(l: unknown[]) => void>();
     const coll = (name: string) => ({ list: async () => (name === "notes" ? [{ id: "a", data: { type: "p", text: "Load-in through gate 3", order: 1 } }] : [{ id: "t1", data: { type: "p", text: "Payment within 30 days.", order: 1 } }]), subscribe: () => () => {}, set: async () => {}, delete: async () => {} });
     w.lm = { ready: Promise.resolve(), canEdit: true, db: { collection: coll }, refs: {}, presence: { set: (s: unknown) => w.states.push(JSON.parse(JSON.stringify(s))), subscribe: (cb: any) => { subs.add(cb); return () => subs.delete(cb); } } };
-    const { bindText, setPresence } = await import(new URL("/ui/1.4.0/lm.js", document.baseURI).href);
+    const { bindText, setPresence } = await import(new URL("/ui/1.5.0/lm.js", document.baseURI).href);
     setPresence("cursor", { x: 10, y: 20 });
     bindText("#notes", "notes");
     bindText("#terms", "terms");
@@ -140,7 +140,7 @@ test("lm.js: two bound editors and the page's own part merge into one lm.presenc
   await expect.poll(() => page.evaluate(() => (window as any).states.at(-1))).toEqual({ cursor: { x: 10, y: 20 }, cdocText: { collection: "terms", block: "t1", anchor: 23, focus: 23 } });
   await page.waitForTimeout(150);
   expect(await page.evaluate(() => (window as any).states.at(-1).cdocText.collection)).toBe("terms");
-  await page.evaluate(async () => (await import(new URL("/ui/1.4.0/lm.js", document.baseURI).href)).setPresence("cursor", { x: 11, y: 20 }));
+  await page.evaluate(async () => (await import(new URL("/ui/1.5.0/lm.js", document.baseURI).href)).setPresence("cursor", { x: 11, y: 20 }));
   await page.locator("#out").click();
   await expect.poll(() => page.evaluate(() => (window as any).states.at(-1))).toEqual({ cursor: { x: 11, y: 20 } });
 });

@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>cdoc 1.4.0: every part</title>
-  <link rel="stylesheet" href="/ui/1.4.0/cdoc.css">
-  <script type="module" src="/ui/1.4.0/cdoc.js"></script>
+  <title>cdoc 1.5.0: every part</title>
+  <link rel="stylesheet" href="/ui/1.5.0/cdoc.css">
+  <script type="module" src="/ui/1.5.0/cdoc.js"></script>
   <style>
     /* Demo page only. */
     .demo-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
@@ -36,7 +36,7 @@
   <main class="cdoc-page">
     <header class="cdoc-head">
       <div>
-        <h1>cdoc 1.4.0</h1>
+        <h1>cdoc 1.5.0</h1>
         <p>Styles and components for Capricode Docs doc pages: every part on one page.</p>
       </div>
       <div class="cdoc-seg" role="radiogroup" aria-label="Theme" id="theme">
@@ -246,6 +246,8 @@
       <h2>Dialog, menu, disclosure</h2>
       <div class="cdoc-inline">
         <button class="cdoc-btn" id="open-dialog">Open dialog</button>
+        <button class="cdoc-btn" id="open-form">formDialog</button>
+        <button class="cdoc-btn" id="open-confirm">confirmDialog</button>
         <button class="cdoc-btn" popovertarget="demo-menu"><svg class="cdoc-i" data-icon="more"></svg>Actions</button>
       </div>
       <div id="demo-menu" popover class="cdoc-menu">
@@ -271,6 +273,13 @@
         <details class="cdoc-details" open><summary>Payment terms <small>3 lines</small></summary><p>30 days net. A deposit of 30 % on confirmation.</p></details>
         <details class="cdoc-details"><summary>Cancellation</summary><p>Free until 14 days before the event.</p></details>
       </div>
+      <h2>Sortable list</h2>
+      <ul class="cdoc-list" id="demo-sortable" style="max-width:560px">
+        <li class="cdoc-row" data-id="a"><button type="button" class="cdoc-handle" data-id="a" aria-label="Move Rigging"><svg class="cdoc-i" data-icon="grip"></svg></button><span class="cdoc-grow">Rigging</span></li>
+        <li class="cdoc-row" data-id="b"><button type="button" class="cdoc-handle" data-id="b" aria-label="Move Sound check"><svg class="cdoc-i" data-icon="grip"></svg></button><span class="cdoc-grow">Sound check</span></li>
+        <li class="cdoc-row" data-id="c"><button type="button" class="cdoc-handle" data-id="c" aria-label="Move Doors"><svg class="cdoc-i" data-icon="grip"></svg></button><span class="cdoc-grow">Doors</span></li>
+      </ul>
+      <p class="cdoc-hint">Drag by the handle, or Alt+↑/↓ on a focused handle.</p>
     </section>
 
     <!-- ================================================================ feedback -->
@@ -349,7 +358,20 @@
   </main>
 
   <script type="module">
-    import { iconNames, fromText } from "/ui/1.4.0/cdoc.js";
+    import { iconNames, fromText, formDialog, confirmDialog, sortable } from "/ui/1.5.0/cdoc.js";
+
+    document.getElementById("open-form").addEventListener("click", async () => {
+      const v = await formDialog({ title: "New page", ok: "Create page", fields: [
+        { key: "title", label: "Title", required: true, placeholder: "e.g. About us" },
+        { key: "parent", label: "In the menu", type: "select", options: [["", "Own entry"], ["offer", "In “Our offer”"]] },
+        { key: "nav", label: "Show in the menu", type: "switch", value: true, hint: "Otherwise only reachable by links." },
+      ] });
+      console.info("formDialog", v);
+    });
+    document.getElementById("open-confirm").addEventListener("click", async () => {
+      console.info("confirmDialog", await confirmDialog({ title: "Delete “Home”?", text: "Its sub-pages are deleted too.", ok: "Delete", danger: true }));
+    });
+    sortable(document.getElementById("demo-sortable"), { item: "li", onMove: (from, to) => console.info("moved", from, to) });
 
     // Theme
     document.getElementById("theme").addEventListener("change", (e) => {

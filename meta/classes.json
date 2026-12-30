@@ -64,5 +64,8 @@
   "cdoc-print-only": "Shown only when printing.",
   "cdoc-no-print": "Hidden when printing (also .no-print).",
   "cdoc-text-compact": "On a <cdoc-text>: the smaller body size (13.5px on desktop) instead of the reading size.",
-  "cdoc-tnum": "Tabular figures, opt-in: for digits that change in place (timers, counters, progress) so they don't jitter. Not for amounts: Schibsted's tabular set also widens . , : and '."
+  "cdoc-tnum": "Tabular figures, opt-in: for digits that change in place (timers, counters, progress) so they don't jitter. Not for amounts: Schibsted's tabular set also widens . , : and '.",
+  "cdoc-handle": "Drag handle of a sortable list: <button type=\"button\" class=\"cdoc-handle\" data-id=\"…\" aria-label=\"Move …\"><svg class=\"cdoc-i\" data-icon=\"grip\"></svg></button> (sortable() in cdoc.js). 40×44 on touch.",
+  "cdoc-sorting": "Set by sortable() on the list while an item is dragged.",
+  "cdoc-dragging": "Set by sortable() on the item being dragged (lifted with a shadow)."
 }

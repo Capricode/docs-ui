@@ -3,6 +3,24 @@
 All notable changes to cdoc. Versions follow semantic versioning; a released
 version never changes (pages link `/ui/<version>/`).
 
+## 1.5.0 — 2026-12-30
+
+- **`formDialog({ title, fields, … })` and `confirmDialog({ title, danger, … })`**
+  (cdoc.js): cdoc's dialog made in code instead of `prompt()` and
+  `confirm()`: fields (text, textarea, number, email, url, date, select,
+  checkbox, switch) with required checks, content of your own (`body`,
+  `values`, `validate`), labels to translate. Resolve to the values or null,
+  true or false.
+- **`sortable(list, { item, handle, onMove })`, `moved`, `keepFocus`**
+  (cdoc.js): reorder a list by its handles, dragged with mouse, touch or pen,
+  or Alt+↑/↓ on a focused handle (said to screen readers). New class
+  `cdoc-handle`, icon `grip`.
+- **Fix**: on phones `.cdoc-dialog` (the bottom sheet) sits above the
+  on-screen keyboard (`--lm-keyboard`, set by the page runtime); it covers
+  the doc's frame without shrinking it, so a sheet with a focused field
+  ended up behind the keyboard, on iOS out of sight. `formDialog` also waits
+  for the sheet to slide in before focusing its first field.
+
 ## 1.4.0 — 2026-12-27
 
 - **`bindQuery(combobox, { query, searchIn, option, limit, from })`**

@@ -138,3 +138,14 @@
 .cdoc-tabset:has(> .cdoc-tabs > label:nth-child(6) > input:checked) > .cdoc-tab-panels > :nth-child(6),
 .cdoc-tabset:has(> .cdoc-tabs > label:nth-child(7) > input:checked) > .cdoc-tab-panels > :nth-child(7),
 .cdoc-tabset:has(> .cdoc-tabs > label:nth-child(8) > input:checked) > .cdoc-tab-panels > :nth-child(8) { display: block; }
+
+/* ---- Drag handle of a sortable list (sortable() in cdoc.js):
+   <button type="button" class="cdoc-handle" data-id="…" aria-label="Move …"><svg class="cdoc-i" data-icon="grip"></svg></button>
+   The item being dragged gets .cdoc-dragging, the list .cdoc-sorting. */
+.cdoc-handle { display: inline-grid; place-items: center; flex: none; width: 24px; height: 28px; margin: 0; padding: 0; border: 0; border-radius: var(--radius-sm); background: none; color: var(--color-text-faint); font: inherit; line-height: 1; cursor: grab; touch-action: none; }
+.cdoc-handle > .cdoc-i { width: 16px; height: 16px; }
+@media (hover: hover) { .cdoc-handle:hover { background: var(--color-hover); color: var(--color-text); } }
+.cdoc-handle:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 0; color: var(--color-text); }
+@media (pointer: coarse) { .cdoc-handle { width: 40px; height: 44px; } }
+.cdoc-sorting, .cdoc-sorting * { cursor: grabbing !important; user-select: none; -webkit-user-select: none; }
+.cdoc-dragging { position: relative; z-index: 1; background: var(--color-surface) !important; box-shadow: var(--shadow-float); border-radius: var(--radius-md); }
