@@ -85,3 +85,20 @@ test("grid: placed by x and y, Alt+→ moves, the click after a drag doesn't rea
   await page.keyboard.press("Alt+ArrowRight");
   expect(await ord()).toBe("cbdeaf");
 });
+
+test("near the edge of a scrolling box around the list, it scrolls that box", async ({ page }) => {
+  await open(page);
+  await mount(page, `<div id="box" style="height:160px;overflow:auto"><ul id="l" style="list-style:none;padding:0;margin:0">${"abcdefghij".split("").map((id) =>
+    `<li data-id="${id}" style="display:flex;align-items:center;height:40px"><button type="button" class="cdoc-handle" data-id="${id}" aria-label="Move ${id}"><svg class="cdoc-i" data-icon="grip"></svg></button>${id}</li>`).join("")}</ul></div>`);
+  await page.evaluate(async () => {
+    const { sortable } = await import(new URL("/ui/1.6.0/cdoc.js", document.baseURI).href);
+    sortable(document.getElementById("l")!, { item: "li", onMove: () => {} });
+  });
+  const box = await page.locator("#box").boundingBox();
+  const h = await page.locator('.cdoc-handle[data-id="a"]').boundingBox();
+  await page.mouse.move(h!.x + 5, h!.y + 5);
+  await page.mouse.down();
+  await page.mouse.move(h!.x + 5, box!.y + box!.height - 10, { steps: 5 });
+  await expect.poll(() => page.locator("#box").evaluate((e) => e.scrollTop)).toBeGreaterThan(40);
+  await page.mouse.up();
+});

@@ -14,7 +14,8 @@ version never changes (pages link `/ui/<version>/`).
   `currentSidePanel`.
 - **`sortable` `grid: true`**: items in wrapping rows (thumbnails), placed by
   x and y, Alt+←/→ too. The click that ends a drag no longer reaches the
-  item (in a grid or a list).
+  item (in a grid or a list). Near its edges it scrolls the list's nearest
+  scrolling box (not only the window).
 
 ## 1.5.0 — 2026-12-30
 

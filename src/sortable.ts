@@ -42,6 +42,15 @@ function say(text: string): void {
   setTimeout(() => { if (live) live.textContent = text; }, 30);
 }
 
+/** The nearest box around el that scrolls vertically, or null for the window. */
+function scroller(el: HTMLElement): HTMLElement | null {
+  for (let e: HTMLElement | null = el; e && e !== document.body && e !== document.documentElement; e = e.parentElement) {
+    const oy = getComputedStyle(e).overflowY;
+    if ((oy === "auto" || oy === "scroll") && e.scrollHeight > e.clientHeight) return e;
+  }
+  return null;
+}
+
 export function sortable(list: HTMLElement, o: SortableOptions): Sortable {
   const handle = o.handle || ".cdoc-handle";
   let active = false;
@@ -72,11 +81,14 @@ export function sortable(list: HTMLElement, o: SortableOptions): Sortable {
       else others[others.length - 1]?.after(row);
       to = i;
     };
+    // Near the top or bottom of what scrolls (the list's nearest scrolling
+    // box, else the window): scroll along.
+    const box = scroller(list);
     const scroll = () => {
-      // Near the top or bottom of the window: scroll along.
       const edge = 48;
-      const dy = y < edge ? -12 : y > innerHeight - edge ? 12 : 0;
-      if (dy) { scrollBy(0, dy); place(); raf = requestAnimationFrame(scroll); } else raf = 0;
+      const top = box ? box.getBoundingClientRect().top : 0, bottom = box ? box.getBoundingClientRect().bottom : innerHeight;
+      const dy = y < top + edge ? -12 : y > bottom - edge ? 12 : 0;
+      if (dy) { if (box) box.scrollTop += dy; else scrollBy(0, dy); place(); raf = requestAnimationFrame(scroll); } else raf = 0;
     };
     // On the window, not the handle: moving the row in the DOM loses a pointer capture.
     const move = (ev: PointerEvent) => {
