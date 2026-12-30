@@ -4,7 +4,7 @@ import { expect, open } from "./helpers";
 const start = (page: import("@playwright/test").Page, opts: string) =>
   page.evaluate((o) => {
     (window as any).result = undefined;
-    import(new URL("/ui/1.5.0/cdoc.js", document.baseURI).href).then(({ formDialog }) =>
+    import(new URL("/ui/1.6.0/cdoc.js", document.baseURI).href).then(({ formDialog }) =>
       formDialog(new Function(`return (${o})`)()).then((v: unknown) => { (window as any).result = v; }));
   }, opts);
 const result = (page: import("@playwright/test").Page) => page.evaluate(() => (window as any).result);
@@ -39,7 +39,7 @@ test("formDialog: body, values and validate of your own; translated labels", asy
   await open(page);
   await page.evaluate(() => {
     (window as any).result = undefined;
-    import(new URL("/ui/1.5.0/cdoc.js", document.baseURI).href).then(({ formDialog }) => {
+    import(new URL("/ui/1.6.0/cdoc.js", document.baseURI).href).then(({ formDialog }) => {
       const body = document.createElement("input");
       body.id = "own";
       formDialog({ title: "Eigenes", className: "mine", ok: "Anlegen", cancel: "Abbrechen", closeLabel: "Schliessen", body,
@@ -66,7 +66,7 @@ test("confirmDialog: danger starts on Cancel; OK is true, ✕ false", async ({ p
   await open(page);
   const ask = (o: string) => page.evaluate((o) => {
     (window as any).result = undefined;
-    import(new URL("/ui/1.5.0/cdoc.js", document.baseURI).href).then(({ confirmDialog }) =>
+    import(new URL("/ui/1.6.0/cdoc.js", document.baseURI).href).then(({ confirmDialog }) =>
       confirmDialog(new Function(`return (${o})`)()).then((v: boolean) => { (window as any).result = v; }));
   }, o);
   await ask(`{ title: "Delete it?", ok: "Delete", danger: true }`);

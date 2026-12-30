@@ -2,7 +2,7 @@
 // page runtime (`lm`). Uses only its public API; nothing here is needed to
 // use cdoc.js.
 //
-//   import { recordStore, live, bindText, bindQuery } from "/ui/1.5.0/lm.js";
+//   import { recordStore, live, bindText, bindQuery } from "/ui/1.6.0/lm.js";
 //   text.store = recordStore("notes");            // or recordStore(lm.db.collection("notes"))
 //   const draw = live(main, render);              // draw again, but not while someone types
 //   lm.db.collection("tasks").subscribe(draw);

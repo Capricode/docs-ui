@@ -13,8 +13,8 @@ no build step for the page, nothing to configure.
 Capricode Docs serves every released version at `/ui/<version>/`:
 
 ```html
-<link rel="stylesheet" href="/ui/1.5.0/cdoc.css">
-<script type="module" src="/ui/1.5.0/cdoc.js"></script>
+<link rel="stylesheet" href="/ui/1.6.0/cdoc.css">
+<script type="module" src="/ui/1.6.0/cdoc.js"></script>
 
 <body class="cdoc">
   <main class="cdoc-page">
@@ -36,18 +36,18 @@ with relative URLs.
 ### From a classic script
 
 The doc frame is sandboxed and its base URL is `about:blank`, so a bare
-`import("/ui/1.5.0/lm.js")` in a classic `<script>` fails ("Failed to
+`import("/ui/1.6.0/lm.js")` in a classic `<script>` fails ("Failed to
 resolve module specifier"). Make the URL absolute first:
 
 ```js
-const { bindText } = await import(new URL("/ui/1.5.0/lm.js", document.baseURI).href);
+const { bindText } = await import(new URL("/ui/1.6.0/lm.js", document.baseURI).href);
 ```
 
 A `<script type="module">` with a static import works as it is:
 
 ```html
 <script type="module">
-  import { bindText } from "/ui/1.5.0/lm.js";
+  import { bindText } from "/ui/1.6.0/lm.js";
 </script>
 ```
 
@@ -92,7 +92,7 @@ descriptions is in `vscode.html-custom-data.json` (and completes in VS Code).
 - Controls: `cdoc-btn` (`primary`, `danger`, `ghost`, `link`, `sm`, `icon`, `block`; `aria-busy` spinner), `cdoc-btns`, `cdoc-input`, `cdoc-field` (`.optional`), `cdoc-hint`, `cdoc-error`, `cdoc-form` (`cols`), `cdoc-affix`, `cdoc-check`, `cdoc-checks`, `cdoc-switch`, `cdoc-switch-row`, `cdoc-handle` (drag handle, `sortable`), `cdoc-seg`, `cdoc-tabs`, `cdoc-tabset` + `cdoc-tab-panels` (tabs with radios, no script)
 - Data: `cdoc-table-wrap` (`--cdoc-table-height`), `cdoc-table` (`.num`, `.muted`, sticky head), `cdoc-pill` (`ok`, `warn`, `bad`, `info`, `plain`, `outline`), `cdoc-chips`/`cdoc-chip`, `cdoc-tag`, `cdoc-avatar`, `cdoc-avatars`, `cdoc-kpis`/`cdoc-kpi`, `cdoc-card`, `cdoc-facts`, `cdoc-list`/`cdoc-row`
 - Layout: `cdoc-stack`, `cdoc-inline`, `cdoc-spacer`, `cdoc-grow`, `cdoc-cols`, `cdoc-sidebar`, `cdoc-board`/`cdoc-board-col`/`cdoc-board-card`
-- Overlays: `cdoc-dialog` (centred; a bottom sheet on phones, above the on-screen keyboard; `formDialog`/`confirmDialog` make one in code), `cdoc-dialog-body`, `cdoc-menu` (a `popover`; an action sheet on phones), `cdoc-details`
+- Overlays: `cdoc-panel` (`sidePanel`), `cdoc-dialog` (centred; a bottom sheet on phones, above the on-screen keyboard; `formDialog`/`confirmDialog` make one in code), `cdoc-dialog-body`, `cdoc-menu` (a `popover`; an action sheet on phones), `cdoc-details`
 - Feedback: `cdoc-empty`, `cdoc-notice` (`ok`, `warn`, `bad`, `conflict`)
 - Utilities: `cdoc-muted`, `cdoc-faint`, `cdoc-danger`, `cdoc-num`, `cdoc-tnum`, `cdoc-right`, `cdoc-nowrap`, `cdoc-truncate`, `cdoc-sr-only`, `cdoc-hide-sm`, `cdoc-show-sm`, `cdoc-print-only`, `cdoc-no-print`
 
@@ -219,7 +219,7 @@ A bar of your own (formatting, actions) by selected text, placed the way
 `<cdoc-text>` places its bubble:
 
 ```js
-import { selectionBar } from "/ui/1.5.0/cdoc.js";
+import { selectionBar } from "/ui/1.6.0/cdoc.js";
 const bar = selectionBar(document.querySelector("#bar"), {
   show: (range) => editor.contains(range.commonAncestorContainer),   // false: hidden; update buttons here
 });
@@ -238,7 +238,7 @@ cdoc's dialog made in code, for what needs a decision (making something new,
 confirming what can't be undone), instead of `prompt()` and `confirm()`:
 
 ```js
-import { formDialog, confirmDialog } from "/ui/1.5.0/cdoc.js";
+import { formDialog, confirmDialog } from "/ui/1.6.0/cdoc.js";
 const v = await formDialog({
   title: "New page", ok: "Create page",
   fields: [
@@ -266,6 +266,32 @@ bottom sheet that sits above the on-screen keyboard (the page runtime's
 once it has slid in, without scrolling: iOS otherwise opens the keyboard
 over the sheet.
 
+### `sidePanel`
+
+One panel beside the page for what's being set (a block, a slide, the
+page), saved as it changes: no Cancel, no Done, ✕ or Esc only close it.
+
+```js
+import { sidePanel } from "/ui/1.6.0/cdoc.js";
+const p = sidePanel({
+  title: "Slide 3",
+  fields: [{ key: "title", label: "Title", value: slide.title }, { key: "hidden", label: "Hidden", type: "switch" }],
+  onChange(values, key) { save(values); },         // typing: 500 ms after the last key; anything else at once
+  footer: [{ label: "Delete slide", danger: true, onClick: deleteSlide }],
+});
+p.update({ title: "From someone else" });          // a field being edited keeps its own
+p.close();                                         // closeSidePanel(), currentSidePanel()
+```
+
+Fields as `formDialog`'s; content of your own in `body` (below them; the
+panel's `body` element holds both). From 1100px wide it makes room beside
+the page (a margin on `<body>`), below that it lies over the page's right
+side, and on phones it's a bottom sheet: half height, full while a field has
+the focus, above the on-screen keyboard, dragged down by its head to close.
+One at a time: opening another replaces the first (what still waits is
+saved). Under a bar of your own set `--cdoc-panel-top` to its height;
+`<html>` has `.cdoc-panel-open` while it's open. `closeLabel`, `className`.
+
 ### `sortable`
 
 A list reordered by its handles, dragged (mouse, touch, pen) or with Alt+↑ /
@@ -278,7 +304,7 @@ Alt+↓ on a focused handle:
 </ul>
 ```
 ```js
-import { sortable, moved, keepFocus } from "/ui/1.5.0/cdoc.js";
+import { sortable, moved, keepFocus } from "/ui/1.6.0/cdoc.js";
 const s = sortable(document.querySelector("#steps"), {
   item: "li[data-id]",                         // handle: ".cdoc-handle" by default
   onMove(from, to) { save(moved(steps, from, to)); },
@@ -288,7 +314,9 @@ const s = sortable(document.querySelector("#steps"), {
 
 While dragging, the item moves in the DOM (`.cdoc-dragging`, the list
 `.cdoc-sorting`) and the window scrolls along near its edges; `onMove` runs
-once on release with the indexes among the items. A keyboard move is said to
+once on release with the indexes among the items. `grid: true` for items in wrapping rows (thumbnails): placed by x and y in
+reading order, Alt+←/→ move too. The click that ends a drag doesn't reach
+the item. A keyboard move is said to
 screen readers (`announce(place, count)` for your own words).
 
 ### `<cdoc-text>`
@@ -398,7 +426,7 @@ With the page runtime, `bindText` wires this up (`presence: false` to turn it
 off):
 
 ```js
-import { bindText, setPresence } from "/ui/1.5.0/lm.js";
+import { bindText, setPresence } from "/ui/1.6.0/lm.js";
 
 bindText("#briefing", "briefing");   // carets in the briefing
 bindText("#terms", "terms");         // and in the terms, one shared state
@@ -413,7 +441,7 @@ lm.presence for their own things as well must go through lm.js:
 ### lm.js
 
 ```js
-import { recordStore, live, bindText } from "/ui/1.5.0/lm.js";
+import { recordStore, live, bindText } from "/ui/1.6.0/lm.js";
 // also: setPresence, presenceState, presenceAdapter (see "Other people's carets")
 
 bindText("#notes", "notes");            // store, comments, read-only for viewers, images from the doc's files
@@ -453,7 +481,7 @@ without text, the query's own order. It pages as the list scrolls and
 finds the labels of values chosen earlier by their ids.
 
 ```js
-import { bindQuery } from "/ui/1.5.0/lm.js";
+import { bindQuery } from "/ui/1.6.0/lm.js";
 
 const pick = document.querySelector("#item");      // <cdoc-combobox id="item" placeholder="Equipment">
 bindQuery(pick, {

@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>cdoc 1.5.0: every part</title>
-  <link rel="stylesheet" href="/ui/1.5.0/cdoc.css">
-  <script type="module" src="/ui/1.5.0/cdoc.js"></script>
+  <title>cdoc 1.6.0: every part</title>
+  <link rel="stylesheet" href="/ui/1.6.0/cdoc.css">
+  <script type="module" src="/ui/1.6.0/cdoc.js"></script>
   <style>
     /* Demo page only. */
     .demo-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
@@ -36,7 +36,7 @@
   <main class="cdoc-page">
     <header class="cdoc-head">
       <div>
-        <h1>cdoc 1.5.0</h1>
+        <h1>cdoc 1.6.0</h1>
         <p>Styles and components for Capricode Docs doc pages: every part on one page.</p>
       </div>
       <div class="cdoc-seg" role="radiogroup" aria-label="Theme" id="theme">
@@ -248,6 +248,7 @@
         <button class="cdoc-btn" id="open-dialog">Open dialog</button>
         <button class="cdoc-btn" id="open-form">formDialog</button>
         <button class="cdoc-btn" id="open-confirm">confirmDialog</button>
+        <button class="cdoc-btn" id="open-panel">sidePanel</button>
         <button class="cdoc-btn" popovertarget="demo-menu"><svg class="cdoc-i" data-icon="more"></svg>Actions</button>
       </div>
       <div id="demo-menu" popover class="cdoc-menu">
@@ -358,7 +359,19 @@
   </main>
 
   <script type="module">
-    import { iconNames, fromText, formDialog, confirmDialog, sortable } from "/ui/1.5.0/cdoc.js";
+    import { iconNames, fromText, formDialog, confirmDialog, sortable, sidePanel } from "/ui/1.6.0/cdoc.js";
+
+    document.getElementById("open-panel").addEventListener("click", () => sidePanel({
+      title: "Slide 3", text: "Saved as you change it.",
+      fields: [
+        { key: "title", label: "Title", value: "Doors open" },
+        { key: "layout", label: "Layout", type: "select", options: [["title", "Title"], ["bullets", "Bullets"], ["split", "Split"]] },
+        { key: "notes", label: "Speaker notes", type: "textarea" },
+        { key: "hidden", label: "Hide in present mode", type: "switch" },
+      ],
+      onChange: (v, k) => console.info("change", k, v),
+      footer: [{ label: "Delete slide", danger: true, onClick: () => console.info("delete") }],
+    }));
 
     document.getElementById("open-form").addEventListener("click", async () => {
       const v = await formDialog({ title: "New page", ok: "Create page", fields: [

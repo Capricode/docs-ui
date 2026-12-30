@@ -1,6 +1,6 @@
 {
   "name": "@capricode/docs-ui",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "description": "cdoc: styles and web components for Capricode Docs doc pages. CSS first, components only where behaviour is needed.",
   "license": "MIT",
   "type": "module",

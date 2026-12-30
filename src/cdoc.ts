@@ -2,8 +2,8 @@
 // pages. Import it once (it registers the elements); style comes from
 // cdoc.css, which every component needs.
 //
-//   <link rel="stylesheet" href="/ui/1.5.0/cdoc.css">
-//   <script type="module" src="/ui/1.5.0/cdoc.js"></script>
+//   <link rel="stylesheet" href="/ui/1.6.0/cdoc.css">
+//   <script type="module" src="/ui/1.6.0/cdoc.js"></script>
 import { CdocCombobox } from "./combobox";
 import { CdocDateRange } from "./date-range";
 import { CdocText } from "./text/editor";
@@ -14,8 +14,10 @@ import { debugMode } from "./debug";
 import { selectionBar } from "./selection-bar";
 import { formDialog, confirmDialog } from "./dialog";
 import { sortable, moved, keepFocus } from "./sortable";
+import { sidePanel, closeSidePanel, currentSidePanel } from "./panel";
 
-export { CdocCombobox, CdocDateRange, CdocText, fromText, icon, iconNames, debugMode, selectionBar, formDialog, confirmDialog, sortable, moved, keepFocus };
+export { CdocCombobox, CdocDateRange, CdocText, fromText, icon, iconNames, debugMode, selectionBar, formDialog, confirmDialog, sortable, moved, keepFocus, sidePanel, closeSidePanel, currentSidePanel };
+export type { SidePanel, SidePanelOptions, SidePanelButton } from "./panel";
 export type { DialogField, DialogFieldType, FormDialogOptions, ConfirmDialogOptions } from "./dialog";
 export type { Sortable, SortableOptions } from "./sortable";
 export type { SelectionBar, SelectionBarOptions } from "./selection-bar";

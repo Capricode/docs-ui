@@ -2,7 +2,7 @@
 // pointer events, so phones too) or with Alt+↑ / Alt+↓ on a focused handle
 // (the keyboard's way, so no ↑↓ buttons are needed).
 //
-//   import { sortable, moved, keepFocus } from "/ui/1.5.0/cdoc.js";
+//   import { sortable, moved, keepFocus } from "/ui/1.6.0/cdoc.js";
 //   const s = sortable(list, { item: "li[data-id]", handle: ".cdoc-handle",
 //     onMove(from, to) { save(moved(items, from, to)); } });
 //   // s.active: true while something is dragged (don't redraw then); s.destroy()
@@ -22,6 +22,9 @@ export interface SortableOptions {
   handle?: string;
   /** Called once on release (or per Alt+arrow) when the item's place changed. */
   onMove: (from: number, to: number) => void;
+  /** Items in rows that wrap (a grid of thumbnails): placed by x and y in reading order, and
+   *  Alt+←/→ move too. Otherwise a column, placed by y. */
+  grid?: boolean;
   /** Said to screen readers after a keyboard move (`Moved to place ${n} of ${count}.`). */
   announce?: (place: number, count: number) => string;
 }
@@ -52,14 +55,17 @@ export function sortable(list: HTMLElement, o: SortableOptions): Sortable {
     e.preventDefault();
     const from = rows().indexOf(row);
     let to = from;
-    let y = e.clientY;
+    let y = e.clientY, x = e.clientX, far = false;
     active = true;
     row.classList.add("cdoc-dragging");
     list.classList.add("cdoc-sorting");
     let raf = 0;
     const place = () => {
       const others = rows().filter((r) => r !== row);
-      let i = others.findIndex((r) => { const b = r.getBoundingClientRect(); return y < b.top + b.height / 2; });
+      let i = others.findIndex((r) => {
+        const b = r.getBoundingClientRect();
+        return o.grid ? y < b.top || (y < b.bottom && x < b.left + b.width / 2) : y < b.top + b.height / 2;
+      });
       if (i < 0) i = others.length;
       if (i === to) return;
       if (others[i]) others[i].before(row);
@@ -73,7 +79,13 @@ export function sortable(list: HTMLElement, o: SortableOptions): Sortable {
       if (dy) { scrollBy(0, dy); place(); raf = requestAnimationFrame(scroll); } else raf = 0;
     };
     // On the window, not the handle: moving the row in the DOM loses a pointer capture.
-    const move = (ev: PointerEvent) => { if (ev.pointerId !== e.pointerId) return; y = ev.clientY; place(); if (!raf) raf = requestAnimationFrame(scroll); };
+    const move = (ev: PointerEvent) => {
+      if (ev.pointerId !== e.pointerId) return;
+      y = ev.clientY; x = ev.clientX;
+      if (Math.abs(x - e.clientX) + Math.abs(y - e.clientY) > 4) far = true;
+      place();
+      if (!raf) raf = requestAnimationFrame(scroll);
+    };
     const up = (ev: PointerEvent) => {
       if (ev.pointerId !== e.pointerId) return;
       removeEventListener("pointermove", move);
@@ -83,6 +95,12 @@ export function sortable(list: HTMLElement, o: SortableOptions): Sortable {
       row.classList.remove("cdoc-dragging");
       list.classList.remove("cdoc-sorting");
       active = false;
+      // A drag isn't a click: the click that follows it doesn't reach the item.
+      if (far) {
+        const eat = (ce: MouseEvent) => { ce.stopPropagation(); ce.preventDefault(); };
+        addEventListener("click", eat, { capture: true, once: true });
+        setTimeout(() => removeEventListener("click", eat, { capture: true }), 0);
+      }
       if (to !== from) o.onMove(from, to);
     };
     addEventListener("pointermove", move);
@@ -92,11 +110,13 @@ export function sortable(list: HTMLElement, o: SortableOptions): Sortable {
 
   const key = (e: KeyboardEvent) => {
     const h = (e.target as Element).closest?.<HTMLElement>(handle);
-    if (!h || !list.contains(h) || !e.altKey || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
+    const back = e.key === "ArrowUp" || (o.grid && e.key === "ArrowLeft");
+    const fwd = e.key === "ArrowDown" || (o.grid && e.key === "ArrowRight");
+    if (!h || !list.contains(h) || !e.altKey || !(back || fwd)) return;
     e.preventDefault();
     const all = rows();
     const from = all.indexOf(h.closest<HTMLElement>(o.item)!);
-    const to = from + (e.key === "ArrowUp" ? -1 : 1);
+    const to = from + (back ? -1 : 1);
     if (from < 0 || to < 0 || to >= all.length) return;
     // Moved here at once (the focus stays on the handle), then saved.
     if (to < from) all[to].before(all[from]);

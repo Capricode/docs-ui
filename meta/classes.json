@@ -67,5 +67,9 @@
   "cdoc-tnum": "Tabular figures, opt-in: for digits that change in place (timers, counters, progress) so they don't jitter. Not for amounts: Schibsted's tabular set also widens . , : and '.",
   "cdoc-handle": "Drag handle of a sortable list: <button type=\"button\" class=\"cdoc-handle\" data-id=\"…\" aria-label=\"Move …\"><svg class=\"cdoc-i\" data-icon=\"grip\"></svg></button> (sortable() in cdoc.js). 40×44 on touch.",
   "cdoc-sorting": "Set by sortable() on the list while an item is dragged.",
-  "cdoc-dragging": "Set by sortable() on the item being dragged (lifted with a shadow)."
+  "cdoc-dragging": "Set by sortable() on the item being dragged (lifted with a shadow).",
+  "cdoc-panel": "Side panel made by sidePanel() in cdoc.js: beside the page from 1100px (room on <body>), over its right side below, a bottom sheet on phones. Width --cdoc-panel-width (22rem), under a bar --cdoc-panel-top; <html> gets .cdoc-panel-open.",
+  "cdoc-panel-head": "The side panel's head: its title (h2) and ✕.",
+  "cdoc-panel-body": "The side panel's scrolling content: fields, then your own.",
+  "cdoc-panel-foot": "The side panel's footer buttons."
 }

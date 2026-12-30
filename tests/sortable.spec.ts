@@ -8,7 +8,7 @@ async function setup(page: import("@playwright/test").Page) {
   await open(page);
   await mount(page, LIST);
   await page.evaluate(async () => {
-    const { sortable } = await import(new URL("/ui/1.5.0/cdoc.js", document.baseURI).href);
+    const { sortable } = await import(new URL("/ui/1.6.0/cdoc.js", document.baseURI).href);
     (window as any).moves = [];
     (window as any).s = sortable(document.getElementById("l"), { item: "li", onMove: (f: number, t: number) => (window as any).moves.push([f, t]) });
   });
@@ -48,11 +48,40 @@ test("Alt+arrows move by one, keep the focus and announce the place", async ({ p
 test("moved and keepFocus", async ({ page }) => {
   await setup(page);
   const r = await page.evaluate(async () => {
-    const { moved, keepFocus } = await import(new URL("/ui/1.5.0/cdoc.js", document.baseURI).href);
+    const { moved, keepFocus } = await import(new URL("/ui/1.6.0/cdoc.js", document.baseURI).href);
     const l = document.getElementById("l")!;
     (l.querySelector('.cdoc-handle[data-id="b"]') as HTMLElement).focus();
     keepFocus(l, ".cdoc-handle", () => { l.innerHTML = l.innerHTML; });
     return { moved: moved(["a", "b", "c"], 0, 2), focus: (document.activeElement as HTMLElement).dataset.id };
   });
   expect(r).toEqual({ moved: ["b", "c", "a"], focus: "b" });
+});
+
+test("grid: placed by x and y, Alt+→ moves, the click after a drag doesn't reach the item", async ({ page }) => {
+  await open(page);
+  await mount(page, `<div id="g" style="display:grid;grid-template-columns:repeat(3,100px);gap:10px">${["a", "b", "c", "d", "e", "f"].map((id) =>
+    `<div data-id="${id}" style="height:60px;border:1px solid"><button type="button" class="cdoc-handle" data-id="${id}" aria-label="Move ${id}"><svg class="cdoc-i" data-icon="grip"></svg></button>${id}</div>`).join("")}</div>`);
+  await page.evaluate(async () => {
+    const { sortable } = await import(new URL("/ui/1.6.0/cdoc.js", document.baseURI).href);
+    (window as any).moves = []; (window as any).clicks = 0;
+    document.getElementById("g")!.addEventListener("click", () => (window as any).clicks++);
+    sortable(document.getElementById("g")!, { item: "[data-id]:not(button)", grid: true, onMove: (f: number, t: number) => (window as any).moves.push([f, t]) });
+  });
+  const ord = () => page.locator("#g > div").evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.id).join(""));
+  const h = await page.locator('#g .cdoc-handle[data-id="a"]').boundingBox();
+  const e = await page.locator('#g > div[data-id="e"]').boundingBox();
+  await page.mouse.move(h!.x + 5, h!.y + 5);
+  await page.mouse.down();
+  // Onto the right half of "e" (second row, middle): a goes after e.
+  await page.mouse.move(e!.x + e!.width - 10, e!.y + e!.height / 2, { steps: 10 });
+  await page.mouse.up();
+  expect(await ord()).toBe("bcdeaf");
+  expect(await page.evaluate(() => (window as any).moves)).toEqual([[0, 4]]);
+  expect(await page.evaluate(() => (window as any).clicks)).toBe(0);
+  // A plain click on a handle still clicks.
+  await page.locator('#g .cdoc-handle[data-id="b"]').click();
+  expect(await page.evaluate(() => (window as any).clicks)).toBe(1);
+  await page.locator('#g .cdoc-handle[data-id="b"]').focus();
+  await page.keyboard.press("Alt+ArrowRight");
+  expect(await ord()).toBe("cbdeaf");
 });

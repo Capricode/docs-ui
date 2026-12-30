@@ -26,7 +26,7 @@ test.beforeEach(async ({ page }) => {
 test("bindText: the collection's blocks, read-only for viewers, comment anchors", async ({ page }) => {
   await mount(page, `<cdoc-text label="Notes"></cdoc-text>`);
   await page.evaluate(async () => {
-    const { bindText } = await import("/ui/1.5.0/lm.js" as string);
+    const { bindText } = await import("/ui/1.6.0/lm.js" as string);
     bindText("cdoc-text", "notes");
   });
   const c = page.locator("cdoc-text .cdoc-blk-content").first();
@@ -41,7 +41,7 @@ test("recordStore writes through to the collection", async ({ page }) => {
   await mount(page, `<cdoc-text label="Notes"></cdoc-text>`);
   await page.evaluate(async () => {
     (window as any).lm.canEdit = true;
-    const { recordStore } = await import("/ui/1.5.0/lm.js" as string);
+    const { recordStore } = await import("/ui/1.6.0/lm.js" as string);
     document.querySelector("cdoc-text")!.store = recordStore("notes");
   });
   await page.locator("cdoc-text .cdoc-blk-content").first().click();
@@ -54,7 +54,7 @@ test("recordStore writes through to the collection", async ({ page }) => {
 test("live: draws once per frame and waits while someone types", async ({ page }) => {
   await mount(page, `<div id="box"><input name="q"><button>b</button></div>`);
   await page.evaluate(async () => {
-    const { live } = await import("/ui/1.5.0/lm.js" as string);
+    const { live } = await import("/ui/1.6.0/lm.js" as string);
     (window as any).draws = 0;
     (window as any).draw = live(document.getElementById("box")!, () => (window as any).draws++);
   });
@@ -74,7 +74,7 @@ test("bindText: editable() decides, refresh() asks again; options pass through",
     const w = window as any;
     w.lm.canEdit = true;
     w.accepted = true;
-    const { bindText } = await import(new URL("/ui/1.5.0/lm.js", document.baseURI).href);
+    const { bindText } = await import(new URL("/ui/1.6.0/lm.js", document.baseURI).href);
     w.binding = bindText("cdoc-text", "notes", { editable: () => !w.accepted, placeholder: "Terms", label: "Quote terms", empty: "No terms", collection: false, pickImage: false });
   });
   const el = page.locator("cdoc-text");
@@ -110,7 +110,7 @@ test("bindQuery: autocomplete over lm.query, paged, labels of earlier values by 
       const page = Object.assign(r.slice(q.offset || 0, (q.offset || 0) + (q.limit || 200)), { total: r.length });
       return page;
     };
-    const { bindQuery } = await import("/ui/1.5.0/lm.js" as string);
+    const { bindQuery } = await import("/ui/1.6.0/lm.js" as string);
     bindQuery("cdoc-combobox", { query: { where: { "fields.type": "equipment" }, order_by: "title" }, searchIn: ["title", "fields.number"],
       option: (d: any) => ({ value: d.id, label: d.title, hint: `#${d.fields.number}` }) });
   });

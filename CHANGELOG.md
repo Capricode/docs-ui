@@ -3,6 +3,19 @@
 All notable changes to cdoc. Versions follow semantic versioning; a released
 version never changes (pages link `/ui/<version>/`).
 
+## 1.6.0 — 2026-12-30
+
+- **`sidePanel({ title, fields, body, onChange, footer })`** (cdoc.js), class
+  `cdoc-panel`: one panel beside the page for what's being set, saved as it
+  changes (typing 500 ms after the last key). Room beside the page from
+  1100px, over its right side below, a bottom sheet on phones (half height,
+  full while typing, above the keyboard, dragged down to close). One at a
+  time; `update()` keeps a field being edited. `closeSidePanel`,
+  `currentSidePanel`.
+- **`sortable` `grid: true`**: items in wrapping rows (thumbnails), placed by
+  x and y, Alt+←/→ too. The click that ends a drag no longer reaches the
+  item (in a grid or a list).
+
 ## 1.5.0 — 2026-12-30
 
 - **`formDialog({ title, fields, … })` and `confirmDialog({ title, danger, … })`**

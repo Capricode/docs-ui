@@ -283,7 +283,22 @@ declare module "*/cdoc.js" {
   /** A list reordered by its handles (.cdoc-handle with the "grip" icon): dragged with mouse, touch or pen,
    *  or Alt+↑/↓ on a focused handle. onMove(from, to) once per move with indexes among the items; the
    *  item moves in the DOM meanwhile (.cdoc-dragging, the list .cdoc-sorting). active: while dragging. */
-  export function sortable(list: HTMLElement, o: { item: string; handle?: string; onMove: (from: number, to: number) => void; announce?: (place: number, count: number) => string }): { readonly active: boolean; destroy(): void };
+  export function sortable(list: HTMLElement, o: { item: string; handle?: string; onMove: (from: number, to: number) => void; grid?: boolean; announce?: (place: number, count: number) => string }): { readonly active: boolean; destroy(): void };
+  /** A button in a side panel's footer. */
+  export interface SidePanelButton { label: string; danger?: boolean; primary?: boolean; onClick?: () => void }
+  /** An open side panel. update(): values from elsewhere (a field being edited keeps its own). */
+  export interface SidePanel { readonly el: HTMLElement; readonly body: HTMLElement; values(): Record<string, unknown>; update(values: Record<string, unknown>, opts?: { title?: string }): void; close(): void }
+  /** One panel beside the page for what's being set, saved as it changes (✕ or Esc only close it):
+   *  room beside the page from 1100px, over its right side below, a bottom sheet on phones (above
+   *  the keyboard, dragged down to close). onChange(values, key): typing 500 ms after the last key,
+   *  else at once, and what still waits on close. One at a time. Under a bar: --cdoc-panel-top. */
+  export function sidePanel(o: {
+    title: string; text?: string; fields?: DialogField[]; body?: HTMLElement;
+    onChange?: (values: Record<string, unknown>, key: string) => void; onClose?: () => void;
+    footer?: SidePanelButton[]; closeLabel?: string; className?: string;
+  }): SidePanel;
+  export function closeSidePanel(): void;
+  export function currentSidePanel(): SidePanel | null;
   /** A copy of the list with one element moved (onMove's from, to). */
   export function moved<T>(list: readonly T[], from: number, to: number): T[];
   /** Runs draw() and puts the focus back on the handle that had it (by its data-id). */
